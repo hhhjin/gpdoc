@@ -12,7 +12,7 @@ jobs:
     if: >-
       github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'next' &&
+      startsWith(github.event.pull_request.head.ref, 'release/') &&
       vars.RELEASE_PLZ_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -49,3 +49,17 @@ jobs:
           config: .github/release-publish.toml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sync-next:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Merge the published release into next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/merges" \
+            -f base=next -f head="$RELEASE_SHA"

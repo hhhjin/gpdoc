@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
-          ref: next
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
@@ -29,32 +29,15 @@ jobs:
         with:
           tool: cargo-semver-checks@0.51
       - uses: cargo-bins/cargo-binstall@851112458b5f28a29e5bc14a690c3f283d9dcc6f # v1.26.2
-      - name: Prepare versions and changelogs
-        run: |
-          cargo binstall release-plz@0.4.3 --no-confirm --strategies=crate-meta-data,compile
-          release-plz update
-      - name: Commit release changes and open the release PR
+      - name: Prepare release PR
         env:
-          GH_TOKEN: ${{ github.token }}
+          GIT_TOKEN: ${{ github.token }}
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -- Cargo.lock ':(glob)**/Cargo.toml' Cargo.toml ':(glob)**/CHANGELOG.md'
-            git commit -m 'chore: prepare release'
-          fi
-
-          if git diff --quiet origin/main...HEAD; then
-            echo 'No changes to release.'
-            exit 0
-          fi
-
-          gh auth setup-git
-          git push origin HEAD:refs/heads/next
-          pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
-            -f state=open -f base=main -f "head=$GITHUB_REPOSITORY_OWNER:next" --jq '.[0].html_url // empty')
-          if [[ -z "$pr" ]]; then
-            pr=$(gh pr create --base main --head next --title 'chore: release' \
-              --body 'Review the crate versions and changelogs, then merge with a merge commit to publish.')
-          fi
-          echo "Release PR: $pr" >> "$GITHUB_STEP_SUMMARY"
+          # release-plz takes the PR base from the local branch. Start it at
+          # the selected next commit and leave the remote main branch untouched.
+          git switch -c main "$GITHUB_SHA"
+          git branch --set-upstream-to=origin/main main
+          cargo binstall release-plz@0.4.3 --no-confirm --strategies=crate-meta-data,compile
+          release-plz release-pr --output json > "$RUNNER_TEMP/release-pr.json"
+          jq -r '.prs[0].html_url // "No packages to release."' \
+            "$RUNNER_TEMP/release-pr.json" >> "$GITHUB_STEP_SUMMARY"

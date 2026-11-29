@@ -1,5 +1,5 @@
 [workspace]
 # Keep standalone release commands gated. CI uses .github/release-publish.toml.
 release_always = false
-# Prepare each crate's changelog on next.
+pr_branch_prefix = "release/"
 changelog_update = true
