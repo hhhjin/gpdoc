@@ -7,12 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.1](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-table-of-contents-v0.2.0...gpdoc-plugin-table-of-contents-v0.2.1) - 2026-11-29
-
-### Dependencies
-
-- Updated to `gpdoc-plugin 0.2.1`.
-
 ## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-table-of-contents-v0.1.0...gpdoc-plugin-table-of-contents-v0.2.0) - 2026-11-25
 
 ### Added
