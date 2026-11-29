@@ -643,3 +643,33 @@ fn paragraph_break_in_code_replaces_selection_with_literal_newline() {
     assert_eq!(editor.document().blocks(), &[code("a\nb")]);
     assert_eq!(editor.selection(), Selection::caret(DocPos(3)));
 }
+
+#[test]
+fn highlight_can_change_color_and_return_to_the_default() {
+    use gpdoc_plugin_highlight::{Set, highlight};
+
+    let config = gpdoc_plugin::core::EditorConfig::builder()
+        .plugin(paragraph_plugin())
+        .plugin(highlight())
+        .build()
+        .unwrap();
+    let mut editor =
+        gpdoc_plugin::core::Editor::from_document(&config, vec![paragraph("A")]).unwrap();
+    editor
+        .select(Selection::Text {
+            anchor: DocPos(1),
+            head: DocPos(2),
+        })
+        .unwrap();
+    for color in [None, Some("#ffa8a8"), Some("#ffe887"), None] {
+        editor.run(Set(color.map(String::from))).unwrap();
+        let ContentRef::Inline(runs) = editor.document().blocks()[0].content() else {
+            panic!("expected inline content");
+        };
+        let [mark] = runs[0].marks() else {
+            panic!("expected one highlight")
+        };
+        assert_eq!(mark.kind, "highlight");
+        assert_eq!(mark.attrs.get("color").and_then(Value::as_str), color);
+    }
+}

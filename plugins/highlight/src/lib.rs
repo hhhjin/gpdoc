@@ -26,14 +26,6 @@ impl Command for Toggle {
 }
 unit_command!(pub Unset, "unsetHighlight");
 
-pub fn highlight() -> Plugin<Config> {
-    highlight_with(false)
-}
-
-pub fn multicolor_highlight() -> Plugin<Config> {
-    highlight_with(true)
-}
-
 gpdoc_plugin::plugin_config! {
     pub Config {
         shortcuts {
@@ -44,14 +36,12 @@ gpdoc_plugin::plugin_config! {
     }
 }
 
-fn highlight_with(multicolor: bool) -> Plugin<Config> {
+pub fn highlight() -> Plugin<Config> {
     let mut spec = MarkSpec::new("highlight");
-    if multicolor {
-        spec.attrs.insert(
-            "color".into(),
-            AttrSpec::with_default(AttrType::NullableString, Value::Null),
-        );
-    }
+    spec.attrs.insert(
+        "color".into(),
+        AttrSpec::with_default(AttrType::NullableString, Value::Null),
+    );
     let plugin = Plugin::<Config>::new("highlight", |p| {
         p.mark(spec);
         p.input_rules()
@@ -60,7 +50,10 @@ fn highlight_with(multicolor: bool) -> Plugin<Config> {
         p.paste_rules()
             .double_equals()
             .set(delimited_mark_paste("highlight", "=="));
-        p.command::<Set>(|ctx, command| set_mark("highlight")(ctx, attrs(command.0)));
+        p.command::<Set>(|ctx, command| {
+            let color = command.0.map(Value::String).unwrap_or(Value::Null);
+            set_mark("highlight")(ctx, Attrs::from([("color".into(), color)]))
+        });
         p.command::<Toggle>(|ctx, command| toggle_mark("highlight")(ctx, attrs(command.0)));
         p.command::<Unset>(|ctx, _| unset_mark("highlight")(ctx, Attrs::new()));
     });

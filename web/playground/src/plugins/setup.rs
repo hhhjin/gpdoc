@@ -54,7 +54,10 @@ pub(super) fn example(slug: &str, source: &str) -> Result<(gpdoc::EditorConfigBu
             ]
         })],
         "ruby-text" => vec![gpdoc_plugin_ruby_text::ruby_text().into()],
-        "highlight" => vec![gpdoc_plugin_highlight::multicolor_highlight().into()],
+        "highlight" => vec![
+            gpdoc_plugin_highlight::highlight()
+                .with_view(|| gpdoc_plugin_highlight::highlight_format([255, 232, 135])),
+        ],
         "text-align" => vec![gpdoc_plugin_text_align::text_align(["paragraph"]).into()],
         "text-style" => gpdoc_plugin_text_style::text_style_kit()
             .into_iter()

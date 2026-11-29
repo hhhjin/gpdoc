@@ -51,7 +51,7 @@ export const base = [Document, Paragraph, Text]
 export const plugins = new Map([
   [Subscript, 'Subscript'], [Superscript, 'Superscript'],
   [SectionTitle, 'SectionTitle'], [ArticleTitle, 'ArticleTitle', 'articleTitle'], [Blockquote, 'Blockquote'], [Bold, 'Bold'], [Code, 'InlineCode'],
-  [CodeBlock, 'CodeBlock'], [Heading, 'Heading'], [Highlight, 'Highlight'],
+  [CodeBlock, 'CodeBlock'], [Heading, 'Heading'], [Highlight.configure({ multicolor: true }), 'Highlight'],
   [Italic, 'Italic'], [Link, 'Link'], [BulletList, 'BulletList'],
   [ListItem, 'ListItem'], [OrderedList, 'OrderedList'],
   [UndoRedo, null], // Local history lives in gpdoc-core.

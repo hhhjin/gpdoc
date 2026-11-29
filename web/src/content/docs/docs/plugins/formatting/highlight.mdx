@@ -35,25 +35,7 @@ let config = EditorConfig::builder()
 
 Type `==important==` to highlight the word with the yellow background set by the formatter.
 
-## Settings
-
-### `highlight`
-
-Use this constructor for highlights with a shared appearance. Choose a fallback RGB color in the GPUI formatter to give these marks a visible background.
-
-### `multicolor_highlight`
-
-Use this constructor for a color picker. Each mark gains a nullable `color` string, initially `null`. Marks with an empty or invalid color inherit their background unless the app supplies a fallback.
-
-```rust
-use gpdoc::EditorConfig;
-use gpdoc_plugin_highlight::multicolor_highlight;
-
-let config = EditorConfig::builder()
-    .plugin(paragraph())
-    .plugin(multicolor_highlight())
-    .build()?;
-```
+Each highlight can store its own CSS color. The GPUI formatter uses its fallback color when the stored color is missing or invalid.
 
 ## Commands
 
@@ -61,7 +43,7 @@ At a caret, highlight commands change the formatting for subsequent typing. `edi
 
 ### `setHighlight`
 
-Apply a highlight, or update the color of an existing one. With multicolor enabled, pass a CSS color string as shown. For the configured default on unmarked text, pass `None`.
+Apply a highlight, or update the color of an existing one. Pass a CSS color string as shown, or pass `None` to use the configured fallback color.
 
 ```rust
 editor.run(gpdoc_plugin_highlight::Set(Some("#ffa8a8".into())))?;
@@ -69,7 +51,7 @@ editor.run(gpdoc_plugin_highlight::Set(Some("#ffa8a8".into())))?;
 
 ### `toggleHighlight`
 
-Toggle the highlight regardless of color. In multicolor mode you can pass the same `color` argument as `setHighlight`. The command removes the highlight if the whole eligible selection matches that color and otherwise applies it.
+Pass `None` to toggle highlighting regardless of color, or pass a specific color. The command removes the highlight if the whole eligible selection matches that color and otherwise applies it.
 
 ```rust
 editor.run(gpdoc_plugin_highlight::Toggle(None))?;
