@@ -3,6 +3,7 @@ use gpdoc::Node;
 use gpdoc::PluginViewExt;
 use gpdoc::{DocumentSource, EditorConfig, EditorConfigBuilder};
 use gpui::{div, prelude::*, px, rgb, rgba};
+use gpui_icons::LucideIcon;
 use wasm_bindgen::prelude::*;
 
 fn paragraphs(lines: &[&str]) -> Vec<Node> {
@@ -62,7 +63,14 @@ fn example(name: &str) -> Result<Example, JsError> {
         }
         "drag-handle" | "drop-cursor" => {
             config = config
-                .plugin(gpdoc_plugin_drag_handle::drag_handle().with_view(|_, _, _| "≡"))
+                .plugin(
+                    gpdoc_plugin_drag_handle::drag_handle().with_view(|_, _, _| {
+                        gpui::svg()
+                            .data(LucideIcon::GripVertical.svg_bytes())
+                            .text_color(rgb(0x282b2e))
+                            .size(px(16.))
+                    }),
+                )
                 .plugin(gpdoc_plugin_drop_cursor::drop_cursor());
             config =
                 config.plugin(gpdoc_plugin_blockquote::blockquote().with_view(block_views::quote));

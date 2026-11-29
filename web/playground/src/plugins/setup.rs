@@ -6,6 +6,7 @@ use gpdoc_plugin_bullet_list::bullet_list;
 use gpdoc_plugin_heading::heading;
 use gpdoc_plugin_list_item::list_item;
 use gpdoc_plugin_task_list::{task_item, task_list};
+use gpui_icons::LucideIcon;
 
 pub(super) const CHARACTER_LIMIT: usize = 24;
 
@@ -94,7 +95,34 @@ pub(super) fn example(slug: &str, source: &str) -> Result<(gpdoc::EditorConfigBu
         "hard-break" => vec![gpdoc_plugin_hard_break::hard_break().into()],
         "horizontal-rule" => vec![gpdoc_plugin_horizontal_rule::horizontal_rule().into()],
         "code-block" => vec![gpdoc_plugin_code_block::code_block().with_view(block_views::code)],
-        "details" => vec![gpdoc_plugin_details::details().into()],
+        "details" => vec![gpdoc_plugin_details::details().with_view(|| {
+            gpdoc_plugin_details::disclosure(|header, _, _| {
+                let icon = if header.open {
+                    LucideIcon::ChevronDown
+                } else {
+                    LucideIcon::ChevronRight
+                };
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(4.))
+                    .child(
+                        header
+                            .trigger
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .h(px(32.))
+                            .child(
+                                gpui::svg()
+                                    .data(icon.svg_bytes())
+                                    .text_color(gpui::rgb(0x282b2e))
+                                    .size(px(16.)),
+                            ),
+                    )
+                    .child(div().flex_1().min_w_0().child(header.content))
+            })
+        })],
         "table" => vec![gpdoc_plugin_table::table().with_view(|| {
             gpdoc_plugin_table::table_grid(
                 block_views::table_cell,
