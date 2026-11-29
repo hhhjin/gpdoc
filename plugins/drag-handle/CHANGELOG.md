@@ -16,7 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - *(drop-cursor)* align top-level drop markers with block content
-- *(release)* remove duplicate Unreleased headings from changelogs
+
+### Dependencies
+
+- Updated to `gpdoc 0.3.0`, `gpdoc-plugin 0.2.1`.
 
 ## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-drag-handle-v0.1.0...gpdoc-plugin-drag-handle-v0.2.0) - 2026-11-25
 
