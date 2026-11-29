@@ -5,18 +5,18 @@ description: Install bullet, ordered, and task lists together.
 
 import PluginExample from "../../../components/PluginExample.astro";
 
-Bullet and ordered lists share `list_item()`. Checklists use `task_item()`. Register both item types with `paragraph()` and add `list_keymap()` for keyboard shortcuts at list boundaries.
-
-## Try it
-
-<PluginExample plugin="lists" />
-
 ## Install
 
 ```sh
 cargo add gpdoc-plugin-bullet-list gpdoc-plugin-ordered-list gpdoc-plugin-list-item
 cargo add gpdoc-plugin-task-list gpdoc-plugin-list-keymap
 ```
+
+## Try it
+
+Bullet and ordered lists share `list_item()`. Checklists use `task_item()`. Register both item types with `paragraph()` and add `list_keymap()` for keyboard shortcuts at list boundaries.
+
+<PluginExample plugin="lists" />
 
 ## Example
 

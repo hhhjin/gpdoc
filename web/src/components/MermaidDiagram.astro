@@ -1,0 +1,42 @@
+---
+import { renderMermaidSVG } from "beautiful-mermaid";
+
+interface Props {
+  chart: string;
+  description: string;
+}
+
+const { chart, description } = Astro.props;
+const diagram = renderMermaidSVG(chart, {
+  bg: "var(--sl-color-bg)",
+  fg: "var(--sl-color-text)",
+  accent: "var(--sl-color-text-accent)",
+  muted: "var(--sl-color-text)",
+  border: "var(--sl-color-gray-3)",
+  font: "system-ui",
+  transparent: true,
+  padding: 12,
+});
+// The renderer emits a standalone SVG stylesheet. Keep it local to the diagram
+// and use the system font already available in the browser.
+const svg = diagram
+  .replace(/^\s*@import url\([^\n]+\);/gm, "")
+  .replace("<style>", "<style>@scope (.diagram) {")
+  .replace("</style>", "}</style>");
+---
+
+<div class="diagram not-content" role="img" aria-label={description} set:html={svg} />
+
+<style>
+  .diagram {
+    margin-block: 1.5rem;
+    overflow-x: auto;
+  }
+
+  .diagram :global(svg) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+</style>
