@@ -107,7 +107,8 @@ impl EditorView {
         window: &mut Window,
     ) -> Option<(DocPos, Pixels)> {
         self.geometry(window)?;
-        self.drop_boundary(self.layout.as_ref()?, point)
+        let target = self.drop_boundary(self.layout.as_ref()?, point)?;
+        Some((target.at, target.indicator.top()))
     }
 
     pub(crate) fn drop_indicator(
@@ -173,34 +174,31 @@ impl EditorView {
                     targets.push(BlockDropTarget::edge(before, node, rect, point.y));
                 }
             }
-        } else if let Some((at, y)) = self.drop_boundary(layout, point) {
-            targets.push(BlockDropTarget {
-                block_before: None,
-                at,
-                indicator: Bounds::new(
-                    gpui::point(layout.bounds.left(), y),
-                    gpui::size(layout.bounds.size.width, gpui::px(2.)),
-                ),
-            });
+        } else if let Some(target) = self.drop_boundary(layout, point) {
+            targets.push(target);
         }
         targets
     }
 
-    pub(crate) fn drop_boundary(
+    fn drop_boundary(
         &self,
         layout: &TextLayout,
         position: Point<Pixels>,
-    ) -> Option<(DocPos, Pixels)> {
+    ) -> Option<BlockDropTarget> {
         let doc = self.editor().document();
         let mut end = None;
         for (before, node) in blocks(doc) {
             let Some(rect) = block_bounds(self, layout, before, node) else {
                 continue;
             };
-            if position.y < rect.center().y {
-                return Some((before, rect.top()));
+            let target = BlockDropTarget {
+                block_before: None,
+                ..BlockDropTarget::edge(before, node, rect, position.y)
+            };
+            if target.at == before {
+                return Some(target);
             }
-            end = Some((DocPos(before.0 + node.size()), rect.bottom()));
+            end = Some(target);
         }
         end
     }

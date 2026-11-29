@@ -896,19 +896,21 @@ fn dragging_a_leaf_handle_moves_the_selected_block_range() {
     let second = Node::text("paragraph", "A");
     let third = Node::text("paragraph", "B");
     let original = vec![first.clone(), second.clone(), third.clone()];
-    let cursor_visible = Rc::new(Cell::new(false));
+    let marker = Rc::new(Cell::new(None));
+    let gutter = px(31.);
     let config = EditorConfig::builder()
         .plugin(paragraph())
         .plugin(
             gpdoc_plugin_horizontal_rule::horizontal_rule()
                 .with_view(gpdoc_plugin_horizontal_rule::rule_line),
         )
-        .plugin(drag_handle().with_view(|_, _, _| "⠿"))
+        .plugin(drag_handle().gutter_width(gutter).with_view(|_, _, _| "⠿"))
         .plugin(drop_cursor().with_view({
-            let visible = cursor_visible.clone();
+            let marker = marker.clone();
             move |bounds, window, _| {
                 let clipped = bounds.intersect(&window.content_mask().bounds);
-                visible.set(clipped == bounds);
+                assert_eq!(clipped, bounds);
+                marker.set(Some(bounds));
                 window.paint_quad(gpui::fill(bounds, rgba(0x666666ff)));
             }
         }))
@@ -956,10 +958,14 @@ fn dragging_a_leaf_handle_moves_the_selected_block_range() {
         Default::default(),
     );
     cx.simulate_mouse_move(end, MouseButton::Left, Default::default());
-    assert!(
-        cursor_visible.get(),
-        "the full block drop cursor must be visible"
-    );
+    let row = cx.update(|window, cx| {
+        entity.update(cx, |view, _| {
+            view.child_bounds(DocPos(before_third), window).unwrap()
+        })
+    });
+    let line = marker.get().expect("top-level insertion line");
+    assert_eq!(line.left(), row.left() + gutter);
+    assert_eq!(line.right(), row.right());
     cx.simulate_mouse_up(end, MouseButton::Left, Default::default());
     cx.update(|_, cx| {
         let editor = entity.read(cx).editor();
@@ -1749,9 +1755,15 @@ fn heading_moves_out_of_a_list_when_the_inner_reorder_is_invalid() {
 
 #[test]
 fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
+    use gpui::prelude::*;
+
     let marker = Rc::new(Cell::new(None));
     let config = EditorConfig::builder()
-        .plugin(paragraph())
+        .plugin(paragraph().with_view(|| {
+            gpdoc_plugin_paragraph::paragraph_block(|block, _, _| {
+                div().mx(px(40.)).child(block.content)
+            })
+        }))
         .plugin(ViewPlugin::named("decline").on_block_drop(|_, _: &gpui::ExternalPaths, _, _| None))
         .plugin(ViewPlugin::named("select").on_block_drop(
             |view, _: &gpui::ExternalPaths, targets, _| {
@@ -1768,11 +1780,8 @@ fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
         .build()
         .unwrap();
     let mut app = TestAppContext::single();
-    let (editor, cx) = open_editor(
-        &mut app,
-        &config,
-        DocumentSource::Blocks(vec![Node::text("paragraph", "A"); 180]),
-    );
+    let source = DocumentSource::Blocks(vec![Node::text("paragraph", "A"); 180]);
+    let (editor, cx) = open_editor(&mut app, &config, source);
     let row = cx.update(|window, cx| {
         editor.update(cx, |view, _| view.child_bounds(DocPos(6), window).unwrap())
     });
@@ -1786,6 +1795,13 @@ fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
         marker.take().expect("second planner's line").top(),
         row.top()
     );
+
+    let margin = point(row.left() - px(4.), position.y);
+    cx.simulate_event(FileDropEvent::Pending { position: margin });
+    let line = marker.take().expect("line while hovering in the margin");
+    assert_eq!(line.origin, row.origin);
+    assert_eq!(line.size.width, row.size.width);
+    cx.simulate_event(FileDropEvent::Pending { position });
 
     cx.simulate_event(gpui::ScrollWheelEvent {
         position,

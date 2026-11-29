@@ -144,7 +144,9 @@ impl DragHandle {
             grab_offset: Cell::default(),
         })
         .wrap_blocks(move |_, body, _, _| div().pl(size.width).min_h(size.height).child(body))
-        .on_block_drop(move_blocks)
+        .on_block_drop(move |view, drag, targets, cx| {
+            move_blocks(view, drag, targets, size.width, cx)
+        })
     }
 }
 
@@ -388,10 +390,18 @@ fn move_blocks(
     view: &EditorView,
     drag: &BlockDrag,
     targets: &[BlockDropTarget],
+    gutter_width: Pixels,
     cx: &Context<EditorView>,
 ) -> Option<(BlockDropTarget, Transaction)> {
     if drag.editor.entity_id() != cx.entity_id() || view.editor().revision() != drag.revision {
         return None;
     }
-    movement::plan(view.editor(), drag.selection, targets)
+    let editor = view.editor();
+    let (mut target, tx) = movement::plan(editor, drag.selection, targets)?;
+    if editor.document().resolve(target.at).ok()?.depth() == 0 {
+        let inset = gutter_width.min(target.indicator.size.width);
+        target.indicator.origin.x += inset;
+        target.indicator.size.width -= inset;
+    }
+    Some((target, tx))
 }
