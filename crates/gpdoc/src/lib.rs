@@ -33,7 +33,7 @@ mod view_extensions;
 pub use {
     fold::{Fold, FoldControl, FoldRegion, FoldSpec},
     gpui_api::paint_label,
-    layout::{ChildWrapper, EditableChild},
+    layout::{BlockPreview, ChildWrapper, EditableChild},
     node_view::{BlockRenderer, EditableBlock, NodeView, editable_block},
     session::{EditSession, SessionUpdate},
     view::{EditorSurface, EditorView, primary_pressed},

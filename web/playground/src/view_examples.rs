@@ -62,15 +62,34 @@ fn example(name: &str) -> Result<Example, JsError> {
             paragraphs(&["Draft the outline", "Review the draft", "Publish the notes"])
         }
         "drag-handle" | "drop-cursor" => {
+            use gpdoc_plugin_drag_handle::{DragPreviewPlacement, drag_handle};
+            let mut handle = drag_handle();
+            if name == "drag-handle" {
+                config = config.plugin(gpdoc_plugin_node_range::node_range());
+                handle = handle.with_preview(|slot, _, _| {
+                    if slot.block_count == 1 {
+                        return DragPreviewPlacement::over_blocks(
+                            div().opacity(0.55).child(slot.content),
+                        );
+                    }
+                    let badge = div()
+                        .whitespace_nowrap()
+                        .px(px(8.))
+                        .py(px(4.))
+                        .rounded_md()
+                        .bg(rgb(0x292929))
+                        .text_color(rgb(0xffffff))
+                        .child(format!("{} blocks", slot.block_count));
+                    DragPreviewPlacement::beside_handle(badge)
+                });
+            }
             config = config
-                .plugin(
-                    gpdoc_plugin_drag_handle::drag_handle().with_view(|_, _, _| {
-                        gpui::svg()
-                            .data(LucideIcon::GripVertical.svg_bytes())
-                            .text_color(rgb(0x282b2e))
-                            .size(px(16.))
-                    }),
-                )
+                .plugin(handle.with_view(|_, _, _| {
+                    gpui::svg()
+                        .data(LucideIcon::GripVertical.svg_bytes())
+                        .text_color(rgb(0x282b2e))
+                        .size(px(16.))
+                }))
                 .plugin(gpdoc_plugin_drop_cursor::drop_cursor());
             config =
                 config.plugin(gpdoc_plugin_blockquote::blockquote().with_view(block_views::quote));

@@ -1,7 +1,7 @@
 //! Window geometry for the visible text, including any in-progress IME composition.
 mod content;
 pub(super) use content::TextLayout;
-pub use content::{ChildWrapper, EditableChild};
+pub use content::{BlockPreview, ChildWrapper, EditableChild};
 mod images;
 mod styled;
 use super::{buffer::FormatSpan, view::EditorView};
@@ -765,19 +765,21 @@ impl TextSection {
 fn paint_section(
     entity: &Entity<EditorView>,
     layout: &TextSection,
-    document: &TextLayout,
+    document: Option<&TextLayout>,
     window: &mut Window,
     cx: &mut App,
 ) {
     let bounds = layout.bounds;
-    crate::view_extensions::paint_decorations(
-        entity,
-        document,
-        layout,
-        super::PaintLayer::Background,
-        window,
-        cx,
-    );
+    if let Some(document) = document {
+        crate::view_extensions::paint_decorations(
+            entity,
+            document,
+            layout,
+            super::PaintLayer::Background,
+            window,
+            cx,
+        );
+    }
     let view = entity.read(cx);
     // Use the same visual rectangles as selection, including disjoint spans in bidi text.
     let section_start = layout.rows[0].start;
@@ -798,24 +800,27 @@ fn paint_section(
         }
         start = span.utf16_end;
     }
-    crate::view_extensions::paint_decorations(
-        entity,
-        document,
-        layout,
-        super::PaintLayer::TextBackground,
-        window,
-        cx,
-    );
+    if let Some(document) = document {
+        crate::view_extensions::paint_decorations(
+            entity,
+            document,
+            layout,
+            super::PaintLayer::TextBackground,
+            window,
+            cx,
+        );
+    }
     let view = entity.read(cx);
     let selection = view.buffer.state().1;
     let (anchor, head) = view.buffer.selection();
     let caret = view.caret_at(head);
-    let marked = view.buffer.marked_range();
-    let focused = view.focus.is_focused(window);
-    let native_selection = matches!(
-        selection,
-        gpdoc_core::Selection::Text { .. } | gpdoc_core::Selection::Node { .. }
-    );
+    let marked = document.and_then(|_| view.buffer.marked_range());
+    let focused = document.is_some() && view.focus.is_focused(window);
+    let native_selection = document.is_some()
+        && matches!(
+            selection,
+            gpdoc_core::Selection::Text { .. } | gpdoc_core::Selection::Node { .. }
+        );
     if native_selection && anchor != head {
         let selection_color = view
             .behaviors
@@ -897,14 +902,16 @@ fn paint_section(
             rgb(0x294e7d),
         ));
     }
-    crate::view_extensions::paint_decorations(
-        entity,
-        document,
-        layout,
-        super::PaintLayer::Foreground,
-        window,
-        cx,
-    );
+    if let Some(document) = document {
+        crate::view_extensions::paint_decorations(
+            entity,
+            document,
+            layout,
+            super::PaintLayer::Foreground,
+            window,
+            cx,
+        );
+    }
 }
 
 #[cfg(test)]
