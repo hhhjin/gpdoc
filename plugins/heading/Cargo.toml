@@ -1,6 +1,6 @@
 [package]
 name = "gpdoc-plugin-heading"
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 documentation.workspace = true
 homepage.workspace = true

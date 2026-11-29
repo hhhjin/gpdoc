@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-drag-handle-v0.2.0...gpdoc-plugin-drag-handle-v0.3.0) - 2026-11-29
+
+### Added
+
+- *(drag-handle)* [**breaking**] show customizable block previews while dragging
+
+### Fixed
+
+- *(drop-cursor)* align top-level drop markers with block content
+- *(release)* remove duplicate Unreleased headings from changelogs
+
 ## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-drag-handle-v0.1.0...gpdoc-plugin-drag-handle-v0.2.0) - 2026-11-25
 
 ### Added
