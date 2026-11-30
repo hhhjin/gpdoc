@@ -222,14 +222,14 @@ impl Schema {
         let mut node_types = vec![
             (
                 "doc".to_string(),
-                crate::model::NodeSpec {
+                crate::model::SchemaNodeSpec {
                     content: document_content.into(),
                     ..Default::default()
                 },
             ),
             (
                 "text".to_string(),
-                crate::model::NodeSpec {
+                crate::model::SchemaNodeSpec {
                     inline: true,
                     group: "inline".into(),
                     ..Default::default()
@@ -262,7 +262,7 @@ impl Schema {
             };
             node_types.push((
                 spec.name.clone(),
-                crate::model::NodeSpec {
+                crate::model::SchemaNodeSpec {
                     content,
                     marks,
                     inline,
@@ -278,7 +278,7 @@ impl Schema {
             .map(|spec| {
                 (
                     spec.name.clone(),
-                    crate::model::MarkSpec {
+                    crate::model::SchemaMarkSpec {
                         attrs: attribute_specs(&spec.attrs),
                         inclusive: spec.inclusive_end,
                         group: spec.groups.join(" "),
