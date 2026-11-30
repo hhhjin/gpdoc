@@ -79,7 +79,16 @@ pub struct AppliedChange {
 #[derive(Clone, Debug)]
 pub enum CommandOutcome {
     Applied(AppliedChange),
+    /// The command handler declined the current context.
     NotApplicable,
+    /// A transaction filter rejected the draft after append hooks ran.
+    Rejected,
+}
+
+impl CommandOutcome {
+    fn from_commit(change: Option<AppliedChange>) -> Self {
+        change.map_or(Self::Rejected, Self::Applied)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -435,6 +444,8 @@ impl Editor {
         self.command_context().transaction()
     }
 
+    /// Apply a transaction. A filter rejection returns the current revision and an empty map.
+    /// Use `apply_if_accepted` to distinguish rejection from an accepted no-op.
     pub fn apply(&mut self, tx: Transaction) -> Result<AppliedChange, Error> {
         Ok(self
             .apply_if_accepted(tx)?
@@ -461,7 +472,7 @@ impl Editor {
 
     fn apply_command(&mut self, planned: Option<Transaction>) -> Result<CommandOutcome, Error> {
         match planned {
-            Some(tx) => self.apply(tx).map(CommandOutcome::Applied),
+            Some(tx) => Ok(CommandOutcome::from_commit(self.apply_if_accepted(tx)?)),
             None => Ok(CommandOutcome::NotApplicable),
         }
     }
@@ -470,10 +481,6 @@ impl Editor {
         self.revision
             .checked_add(1)
             .ok_or_else(|| Error::InvalidEdit("editor exhausted its revision numbers".into()))
-    }
-
-    fn commit(&mut self, draft: Draft) -> Result<AppliedChange, Error> {
-        self.commit_with_paste(draft, None)
     }
 
     fn commit_with_paste(
@@ -499,7 +506,7 @@ impl Editor {
         mut draft: Draft,
         pasted: Option<&std::ops::Range<DocPos>>,
     ) -> Result<Option<AppliedChange>, Error> {
-        let before = Some(&self.state.doc);
+        let before = Some(self.document());
         draft.append(&self.config, before, pasted)?;
         if !self.config.accepts(crate::DocumentChange {
             default_text_block: self.config.default_text_block(),

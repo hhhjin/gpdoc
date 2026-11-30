@@ -88,7 +88,7 @@ fn greetings(add_alias: bool) -> Plugin<GreetingShortcuts> {
 }
 ```
 
-Use `editor.run(command)` to execute a command. Use `key!("Mod-Alt-g")` for a compile-time checked literal. For a user preference, parse its string into a `Shortcut` and handle the parse error.
+Keep command handlers free of external side effects. Both `can()` and `run()` call the handler to plan an edit. Use `editor.run(command)` to execute a command. Use `key!("Mod-Alt-g")` for a compile-time checked literal. For a user preference, parse its string into a `Shortcut` and handle the parse error.
 
 | Handler result | Effect |
 | --- | --- |

@@ -126,6 +126,7 @@ impl ActionContext<'_, '_> {
     fn run_command(&mut self, command: impl Command) -> Result<()> {
         match self.view.run(command, self.window, self.cx)? {
             CommandOutcome::Applied(_) => Ok(()),
+            CommandOutcome::Rejected => Err("An editor filter rejected the command.".into()),
             CommandOutcome::NotApplicable => {
                 Err("This command cannot run at the current selection.".into())
             }

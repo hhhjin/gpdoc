@@ -100,6 +100,7 @@ impl<T: 'static> Picker<T> {
                 true
             }
             Ok(CommandOutcome::NotApplicable) => false,
+            Ok(CommandOutcome::Rejected) => true,
             Err(error) => {
                 eprintln!("Could not accept suggestion: {error}");
                 true

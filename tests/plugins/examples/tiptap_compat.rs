@@ -124,9 +124,8 @@ fn apply(editor: &mut Editor, step: Step) -> Result<bool, Error> {
                 .and_then(|command| editor.run_stored(&command))
             {
                 Ok(CommandOutcome::Applied(_)) => Ok(true),
-                Ok(CommandOutcome::NotApplicable) | Err(Error::InvalidCommandArguments { .. }) => {
-                    Ok(false)
-                }
+                Ok(CommandOutcome::NotApplicable | CommandOutcome::Rejected)
+                | Err(Error::InvalidCommandArguments { .. }) => Ok(false),
                 Err(error) => Err(error),
             };
         }
@@ -140,8 +139,9 @@ fn apply(editor: &mut Editor, step: Step) -> Result<bool, Error> {
             key.primary = primary;
             key.shift = shift;
             for command in config.shortcuts(&key) {
-                if matches!(editor.run_stored(command)?, CommandOutcome::Applied(_)) {
-                    return Ok(true);
+                match editor.run_stored(command)? {
+                    CommandOutcome::Applied(_) | CommandOutcome::Rejected => return Ok(true),
+                    CommandOutcome::NotApplicable => continue,
                 }
             }
             return Ok(false);
@@ -158,7 +158,8 @@ fn apply(editor: &mut Editor, step: Step) -> Result<bool, Error> {
         }
         Step::SetHighlight => match editor.run(gpdoc_plugin_highlight::Set(None)) {
             Ok(CommandOutcome::Applied(_)) => return Ok(true),
-            Ok(CommandOutcome::NotApplicable) | Err(Error::UnknownCommand(_)) => return Ok(false),
+            Ok(CommandOutcome::NotApplicable | CommandOutcome::Rejected)
+            | Err(Error::UnknownCommand(_)) => return Ok(false),
             Err(err) => return Err(err),
         },
         Step::Undo => {

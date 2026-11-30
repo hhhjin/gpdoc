@@ -190,6 +190,8 @@ impl<S> PluginSpec<'_, S> {
         self.plugin.registration.register_metadata(value);
     }
 
+    /// Plan a transaction from the supplied context. Hosts may call the handler repeatedly
+    /// to check availability; keep external state changes out of the handler.
     pub fn command<C: Command>(
         &mut self,
         run: impl Fn(CommandContext<'_>, C) -> CommandResult + Send + Sync + 'static,

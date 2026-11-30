@@ -1057,3 +1057,77 @@ fn replacing_and_reenabling_hooks_preserves_their_position_among_private_hooks()
         assert_eq!(*events.lock().unwrap(), expected);
     }
 }
+
+#[test]
+fn can_plans_a_command_that_commit_hooks_can_reject() {
+    unit_command!(Insert, "insert");
+    let rules = Plugin::<()>::new("rules", |p| {
+        p.command::<Insert>(|ctx, _| {
+            Ok(Some(ctx.one_step(Edit::ReplaceText {
+                range: ctx.selection().bounds(ctx.document()),
+                text: "a".into(),
+            })))
+        });
+        p.append_edits(|change| {
+            Ok(if change.document.root().text_content() == "a" {
+                vec![Edit::ReplaceText {
+                    range: DocPos(2)..DocPos(2),
+                    text: "b".into(),
+                }]
+            } else {
+                vec![]
+            })
+        });
+        p.filter_transaction(|change| {
+            let text = change.document.root().text_content();
+            assert_ne!(text, "a", "availability checks must not invoke filters");
+            Ok(text != "ab")
+        });
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(rules)
+        .build()
+        .unwrap();
+    let mut editor = Editor::from_config(&config).unwrap();
+    let stored = StoredCommand::new(Insert);
+    assert!(editor.can(Insert).unwrap());
+    assert!(editor.can_stored(&stored).unwrap());
+    for result in [
+        editor.run(Insert),
+        editor.run_stored(&stored),
+        editor.chain().command(Insert).run(),
+    ] {
+        assert!(matches!(result, Ok(CommandOutcome::Rejected)));
+    }
+    assert_eq!(editor.revision(), 0);
+    assert!(editor.document().root().text_content().is_empty());
+    assert!(matches!(editor.undo(), Err(Error::NoHistory)));
+}
+
+#[test]
+fn checking_availability_leaves_id_generation_until_commit() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let allocations = Arc::new(AtomicUsize::new(0));
+    let ids = gpdoc_plugin_unique_id::unique_id_with(["heading"], "id", {
+        let allocations = allocations.clone();
+        move |_, _| allocations.fetch_add(1, Ordering::SeqCst).to_string()
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(heading())
+        .plugin(ids)
+        .build()
+        .unwrap();
+    let mut editor = Editor::from_config(&config).unwrap();
+    let cmd = StoredCommand::new(SetHeading(Level::H2));
+    assert!(editor.can(SetHeading(Level::H2)).unwrap());
+    assert!(editor.can_stored(&cmd).unwrap());
+    assert_eq!(allocations.load(Ordering::SeqCst), 0);
+    editor.run_stored(&cmd).unwrap();
+    assert_eq!(editor.document().blocks()[0].attrs["id"], "0");
+    assert_eq!(allocations.load(Ordering::SeqCst), 1);
+}

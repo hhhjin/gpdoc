@@ -294,7 +294,7 @@ impl EditorView {
         let config = self.editor().config().clone();
         for command in config.shortcuts(&key) {
             match self.run_stored(command, window, cx) {
-                Ok(CommandOutcome::Applied(_)) => {
+                Ok(CommandOutcome::Applied(_) | CommandOutcome::Rejected) => {
                     cx.stop_propagation();
                     break;
                 }
