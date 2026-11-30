@@ -81,7 +81,7 @@ fn greetings(add_alias: bool) -> Plugin<GreetingShortcuts> {
             p.shortcuts().insert().add(key!("F6"));
         }
         p.command::<InsertGreeting>(|ctx, InsertGreeting { text }| {
-            let range = ctx.selection().bounds(ctx.document());
+            let range = ctx.selection().primary_range(ctx.document());
             Ok(Some(ctx.one_step(Edit::ReplaceText { range, text })))
         });
     })
@@ -212,6 +212,7 @@ A transaction belongs to the editor and draft it came from. Applying one from an
 | Module | Operations |
 | --- | --- |
 | `gpdoc_plugin::marks` | `register_formatting_mark::<Set, Unset, Toggle>(p, kind)` registers an attribute-free mark and its three commands inside `Plugin::new`. `delimited_mark_input` and `delimited_mark_paste` build handlers for a single delimiter. Use `set_mark`, `unset_mark`, or `toggle_mark` for custom handlers. |
+| `gpdoc_plugin::selection` | `blocks_in_selection(ctx)` visits overlapping blocks once in document order. `selected_siblings(ctx)` finds a consecutive set of siblings for a wrapping command. Use `selection.ranges(doc)` to read the actual content ranges of a multi-cell selection. |
 | `gpdoc_plugin::textblock` | Set or toggle the text block type and declare a text block input rule. |
 | `gpdoc_plugin::atom` | Declare and insert leaf nodes and build input or paste rules for them. |
 | `gpdoc_plugin::selection` | Find selected blocks, a node path, or the document range of the selection. |

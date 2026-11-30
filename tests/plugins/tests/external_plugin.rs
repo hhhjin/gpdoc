@@ -1106,6 +1106,93 @@ fn can_plans_a_command_that_commit_hooks_can_reject() {
 }
 
 #[test]
+fn column_selection_formats_only_the_selected_paragraphs() {
+    use gpdoc_plugin_table::{cell_selection, table};
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(heading())
+        .plugin(table())
+        .plugin(gpdoc_plugin_blockquote::blockquote())
+        .plugin(gpdoc_plugin_text_align::text_align([
+            "paragraph",
+            "heading",
+        ]))
+        .build()
+        .unwrap();
+    let row = |labels: [&str; 2]| {
+        Node::container(
+            "tableRow",
+            labels
+                .into_iter()
+                .map(|text| Node::container("tableCell", vec![Node::textblock("paragraph", text)]))
+                .collect(),
+        )
+    };
+    let mut editor = Editor::from_document(
+        &config,
+        vec![Node::container(
+            "table",
+            vec![row(["A", "B"]), row(["C", "D"])],
+        )],
+    )
+    .unwrap();
+    let cells: Vec<_> = editor
+        .document()
+        .iter_blocks()
+        .filter(|(_, n)| n.kind() == "tableCell")
+        .map(|(p, _)| p)
+        .collect();
+    editor.select(cell_selection(cells[2], cells[2])).unwrap();
+    editor
+        .run(gpdoc_plugin_text_align::Set("right".into()))
+        .unwrap();
+    editor.select(cell_selection(cells[0], cells[0])).unwrap();
+    editor
+        .run(gpdoc_plugin_text_align::Set("left".into()))
+        .unwrap();
+    editor.select(cell_selection(cells[2], cells[0])).unwrap();
+    assert_eq!(editor.selection().ranges(editor.document()).len(), 2);
+    assert!(!editor.can(gpdoc_plugin_blockquote::Set).unwrap());
+    editor.run(SetHeading(Level::H2)).unwrap();
+    let blocks: Vec<_> = editor
+        .document()
+        .iter_blocks()
+        .filter(|(_, n)| n.inline_content())
+        .map(|(_, n)| (n.kind(), n.attrs["textAlign"].as_str()))
+        .collect();
+    assert_eq!(
+        blocks,
+        [
+            ("heading", Some("left")),
+            ("paragraph", None),
+            ("heading", Some("right")),
+            ("paragraph", None)
+        ]
+    );
+    editor
+        .run(gpdoc_plugin_text_align::Set("right".into()))
+        .unwrap();
+    editor
+        .run(gpdoc_plugin_text_align::Toggle("right".into()))
+        .unwrap();
+    assert!(
+        editor
+            .document()
+            .iter_blocks()
+            .filter(|(_, n)| n.inline_content())
+            .all(|(_, n)| n.attrs["textAlign"].is_null())
+    );
+    editor.select(cell_selection(cells[0], cells[0])).unwrap();
+    assert!(matches!(
+        editor.run(gpdoc_plugin_blockquote::Set),
+        Ok(CommandOutcome::Applied(_))
+    ));
+    let cell = editor.document().node_at(cells[0]).unwrap();
+    assert_eq!(cell.child(0).kind(), "blockquote");
+    assert_eq!(cell.child(0).child(0).kind(), "heading");
+}
+
+#[test]
 fn checking_availability_leaves_id_generation_until_commit() {
     use std::sync::{
         Arc,
@@ -1130,4 +1217,65 @@ fn checking_availability_leaves_id_generation_until_commit() {
     editor.run_stored(&cmd).unwrap();
     assert_eq!(editor.document().blocks()[0].attrs["id"], "0");
     assert_eq!(allocations.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn toggling_a_quote_or_list_twice_restores_selected_cell_contents() {
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(gpdoc_plugin_table::table())
+        .plugin(gpdoc_plugin_blockquote::blockquote())
+        .plugin(gpdoc_plugin_list_item::list_item())
+        .plugin(gpdoc_plugin_bullet_list::bullet_list())
+        .build()
+        .unwrap();
+    for count in [1, 2] {
+        let paragraphs = ["A", "B"]
+            .into_iter()
+            .take(count)
+            .map(|s| Node::textblock("paragraph", s))
+            .collect();
+        let table = Node::container(
+            "table",
+            vec![Node::container(
+                "tableRow",
+                vec![Node::container("tableCell", paragraphs)],
+            )],
+        );
+        let mut editor = Editor::from_document(&config, vec![table]).unwrap();
+        let initial = editor.document().root().to_json();
+        let cell = editor
+            .document()
+            .iter_blocks()
+            .find(|(_, n)| n.kind() == "tableCell")
+            .unwrap()
+            .0;
+        let selection = gpdoc_plugin_table::cell_selection(cell, cell);
+        editor.select(selection).unwrap();
+        for (wrapper, toggle) in [
+            (
+                "blockquote",
+                StoredCommand::new(gpdoc_plugin_blockquote::Toggle),
+            ),
+            (
+                "bulletList",
+                StoredCommand::new(gpdoc_plugin_bullet_list::Toggle),
+            ),
+        ] {
+            assert!(matches!(
+                editor.run_stored(&toggle),
+                Ok(CommandOutcome::Applied(_))
+            ));
+            assert_eq!(
+                editor.document().node_at(cell).unwrap().child(0).kind(),
+                wrapper
+            );
+            assert!(matches!(
+                editor.run_stored(&toggle),
+                Ok(CommandOutcome::Applied(_))
+            ));
+            assert_eq!(editor.document().root().to_json(), initial);
+            assert_eq!(editor.selection(), selection);
+        }
+    }
 }

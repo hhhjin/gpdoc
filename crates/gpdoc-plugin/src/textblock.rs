@@ -1,4 +1,4 @@
-use crate::selection::selected_blocks;
+use crate::selection::blocks_in_selection;
 use gpdoc_core::{
     Attrs, CommandContext, ContentRef, DocPos, Edit, Error, InputRuleContext, Selection,
     Transaction,
@@ -10,26 +10,16 @@ pub fn set_node(
     defaults: Attrs,
 ) -> impl Fn(CommandContext<'_>, Attrs) -> Result<Option<Transaction>, Error> {
     move |editor, args| {
-        let selected = selected_blocks(editor);
-        if selected.is_empty() || !selected.iter().all(|block| block.node.inline_content()) {
+        let selected: Vec<_> = blocks_in_selection(editor)
+            .filter(|b| b.node.inline_content())
+            .collect();
+        if selected.is_empty() {
             return Ok(None);
         }
         let schema = editor.schema();
         let Some(target) = schema.node_type(kind) else {
             return Ok(None);
         };
-        let mut attrs = defaults.clone();
-        if selected.len() == 1 {
-            attrs.extend(
-                selected[0]
-                    .node
-                    .attrs
-                    .iter()
-                    .filter(|(key, _)| target.spec.attrs.contains_key(*key))
-                    .map(|(key, value)| (key.clone(), value.clone())),
-            );
-        }
-        attrs.extend(args);
         let mut tx = editor.transaction();
         let mut changed = false;
         for block in selected.into_iter().rev() {
@@ -44,6 +34,17 @@ pub fn set_node(
             let ContentRef::Inline(runs) = block.node.content() else {
                 continue;
             };
+            let mut attrs = defaults.clone();
+            attrs.extend(
+                block
+                    .node
+                    .attrs
+                    .iter()
+                    .filter(|(key, _)| target.spec.attrs.contains_key(*key))
+                    .map(|(key, value)| (key.clone(), value.clone())),
+            );
+            attrs.extend(args.clone());
+
             let mut end = block.end() - 1;
             for run in runs.iter().rev() {
                 let start = end - run.size();
@@ -74,7 +75,7 @@ pub fn set_node(
             tx.push(Edit::SetBlock {
                 before: DocPos(block.before),
                 kind: kind.into(),
-                attrs: attrs.clone(),
+                attrs,
             });
             if block.node.kind == "codeBlock"
                 && kind != "codeBlock"
@@ -106,7 +107,9 @@ pub fn toggle_node(
     kind: &str,
 ) -> impl Fn(CommandContext<'_>, Attrs) -> Result<Option<Transaction>, Error> {
     move |ctx, attrs| {
-        let blocks = selected_blocks(ctx);
+        let blocks: Vec<_> = blocks_in_selection(ctx)
+            .filter(|b| b.node.inline_content())
+            .collect();
         if blocks.is_empty() {
             return Ok(None);
         }
