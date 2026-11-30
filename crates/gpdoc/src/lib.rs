@@ -35,7 +35,7 @@ pub use {
     gpui_api::paint_label,
     layout::{BlockPreview, ChildWrapper, EditableChild},
     node_view::{BlockRenderer, EditableBlock, NodeView, editable_block},
-    session::{EditSession, SessionUpdate},
+    session::{EditSession, SessionSyncFailed, SessionUpdate},
     view::{EditorSurface, EditorView, primary_pressed},
     view_extensions::{
         AnchoredElement, BlockDropTarget, DecorationFrame, DocumentSource, EditorPlugin, OpenError,

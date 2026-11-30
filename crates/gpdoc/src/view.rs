@@ -239,7 +239,7 @@ impl EditorView {
         if matches!(result, Ok(CommandOutcome::Applied(_)))
             || (had_preedit && !self.buffer.has_preedit())
         {
-            self.edited(Ok(()), window, cx);
+            self.finish_edit(window, cx)?;
         }
         result
     }
@@ -261,7 +261,7 @@ impl EditorView {
     ) -> Result<bool, Error> {
         let accepted = self.buffer.apply_node_view(tx)?;
         if accepted {
-            self.edited(Ok(()), window, cx);
+            self.finish_edit(window, cx)?;
         }
         Ok(accepted)
     }
@@ -371,15 +371,21 @@ impl EditorView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let result = self.view_history(redo);
+        let result = self.view_history(redo, cx);
         self.edited(result, window, cx);
     }
 
-    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Err(error) = self.synchronize_session() {
-            eprintln!("gpdoc could not synchronize the editing session: {error}");
-        }
+    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<(), Error> {
+        let result = self.synchronize_session(cx).map(|_| ());
         self.notify_change(window, cx);
+        result
+    }
+
+    fn finish_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<(), Error> {
+        self.preferred_x = None;
+        self.caret_edge = CaretEdge::Leading;
+        self.geometry_dirty = true;
+        self.changed(window, cx)
     }
 
     pub(crate) fn replace_session_editor(&mut self, editor: CoreEditor) -> Result<(), Error> {
@@ -409,10 +415,7 @@ impl EditorView {
     ) {
         match result {
             Ok(()) => {
-                self.preferred_x = None;
-                self.caret_edge = CaretEdge::Leading;
-                self.geometry_dirty = true;
-                self.changed(window, cx);
+                let _ = self.finish_edit(window, cx);
             }
             Err(Error::NoHistory) => {}
             Err(error) => eprintln!("gpdoc could not apply the edit: {error}"),
@@ -430,8 +433,7 @@ impl EditorView {
         self.buffer.select_doc(selection)?;
         self.preferred_x = None;
         self.caret_edge = CaretEdge::Leading;
-        self.changed(window, cx);
-        Ok(())
+        self.changed(window, cx)
     }
 
     /// Set a document selection while preserving the viewport during a pointer gesture.
@@ -468,7 +470,7 @@ impl EditorView {
                 } else {
                     CaretEdge::Leading
                 };
-                self.changed(window, cx);
+                let _ = self.changed(window, cx);
             }
             Err(error) => eprintln!("gpdoc could not select the requested text: {error}"),
         }
@@ -486,7 +488,7 @@ impl EditorView {
         match self.buffer.move_by_grapheme(forward, extend) {
             Ok(()) => {
                 self.caret_edge = CaretEdge::Leading;
-                self.changed(window, cx);
+                let _ = self.changed(window, cx);
             }
             Err(error) => eprintln!("gpdoc could not move the selection: {error}"),
         }

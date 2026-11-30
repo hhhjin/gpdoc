@@ -245,3 +245,118 @@ fn edits_and_carets_follow_the_shared_session() {
         })
     });
 }
+
+#[test]
+fn session_rejection_reloads_the_view_and_reaches_the_host() {
+    use gpdoc::{EditSession, Editor, Error, SessionSyncFailed, SessionUpdate, StoredCommand};
+    struct Reject(Editor);
+    impl EditSession for Reject {
+        fn editor(&self) -> &Editor {
+            &self.0
+        }
+        fn synchronize(&mut self, _: &Editor) -> Result<SessionUpdate, Error> {
+            Err(Error::InvalidEdit("session declined the edit".into()))
+        }
+        fn undo(&mut self) -> Result<(), Error> {
+            Err(Error::NoHistory)
+        }
+        fn redo(&mut self) -> Result<(), Error> {
+            Err(Error::NoHistory)
+        }
+    }
+
+    let config = gpdoc::EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(gpdoc_plugin_blockquote::blockquote())
+        .build()
+        .unwrap();
+    let mut app = TestAppContext::single();
+    let (view, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    cx.update(|window, cx| {
+        view.update(cx, |v, cx| {
+            let captured = events.clone();
+            cx.subscribe(&view, move |_, _, event: &SessionSyncFailed, _| {
+                captured.borrow_mut().push(event.0.clone());
+            }).detach();
+            v.bind_session(Reject(v.editor().fork()), window, cx).unwrap();
+            let stored = StoredCommand::new(gpdoc_plugin_blockquote::Set);
+            for result in [v.run(gpdoc_plugin_blockquote::Set, window, cx), v.run_stored(&stored, window, cx)] {
+                assert!(matches!(result, Err(Error::InvalidEdit(msg)) if msg == "session declined the edit"));
+            }
+            v.replace_text_in_range(None, "hi", window, cx);
+            assert_eq!(v.editor().document().blocks(), &[Node::textblock("paragraph", "")]);
+        })
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        *events.borrow(),
+        vec![Error::InvalidEdit("session declined the edit".into()); 3]
+    );
+}
+
+#[test]
+fn queued_remote_failure_preserves_the_accepted_local_command() {
+    use gpdoc::{CommandOutcome, SessionSyncFailed};
+    use gpdoc_plugin::prelude::{Edit, Plugin, unit_command};
+    unit_command!(InsertX, "insertX");
+    let insert = Plugin::<()>::new("insertX", |p| {
+        p.command::<InsertX>(|ctx, _| {
+            Ok(Some(ctx.one_step(Edit::ReplaceText {
+                range: ctx.selection().primary_range(ctx.document()),
+                text: "X".into(),
+            })))
+        })
+    });
+    let config = gpdoc::EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(insert)
+        .build()
+        .unwrap();
+    let mut app = TestAppContext::single();
+    let (view, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let failures = Rc::new(Cell::new(0));
+    cx.update(|window, cx| {
+        view.update(cx, |v, cx| {
+            let events = failures.clone();
+            cx.subscribe(&view, move |_, _, _: &SessionSyncFailed, _| {
+                events.set(events.get() + 1)
+            })
+            .detach();
+            let local = Collaboration::new(v.editor().fork(), "default").unwrap();
+            let mut peer = Collaboration::from_update(
+                local.editor().config(),
+                "default",
+                &local.update_since(&StateVector::default()).unwrap(),
+            )
+            .unwrap();
+            let updates = sent.clone();
+            v.bind_collaboration(
+                local,
+                move |bytes| updates.borrow_mut().push(bytes),
+                window,
+                cx,
+            )
+            .unwrap();
+            v.replace_and_mark_text_in_range(None, "a", Some(1..1), window, cx);
+            v.receive_collaboration_update(vec![255], window, cx)
+                .unwrap();
+            assert!(matches!(
+                v.run(InsertX, window, cx),
+                Ok(CommandOutcome::Applied(_))
+            ));
+            assert_eq!(v.editor().document().root().text_content(), "aX");
+            assert_eq!(sent.borrow().len(), 1);
+            peer.apply_update(&sent.borrow()[0]).unwrap();
+            assert_eq!(peer.editor().document().root().text_content(), "aX");
+            // An explicit receive reports its own error to the caller as well.
+            assert!(
+                v.receive_collaboration_update(vec![255], window, cx)
+                    .is_err()
+            );
+        })
+    });
+    cx.run_until_parked();
+    assert_eq!(failures.get(), 2);
+}
