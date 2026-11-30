@@ -10,8 +10,11 @@ fn pair() -> (Collaboration, Collaboration) {
         .build()
         .unwrap();
     let alice = Collaboration::new(
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "A😀B")])
-            .unwrap(),
+        gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "A😀B")],
+        )
+        .unwrap(),
         "default",
     )
     .unwrap();
@@ -116,7 +119,7 @@ fn deleting_first_of_identical_siblings_keeps_the_concurrently_edited_last_block
     let mut alice = Collaboration::new(
         gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "same"); 3],
+            vec![Node::textblock("paragraph", "same"); 3],
         )
         .unwrap(),
         "default",
@@ -145,8 +148,8 @@ fn deleting_first_of_identical_siblings_keeps_the_concurrently_edited_last_block
     assert_eq!(
         alice.editor().document().blocks(),
         &[
-            Node::text("paragraph", "same"),
-            Node::text("paragraph", "same!")
+            Node::textblock("paragraph", "same"),
+            Node::textblock("paragraph", "same!")
         ]
     );
     assert_eq!(alice.editor().document(), bob.editor().document());
@@ -154,9 +157,9 @@ fn deleting_first_of_identical_siblings_keeps_the_concurrently_edited_last_block
     assert_eq!(
         bob.editor().document().blocks(),
         &[
-            Node::text("paragraph", "same"),
-            Node::text("paragraph", "same"),
-            Node::text("paragraph", "same!")
+            Node::textblock("paragraph", "same"),
+            Node::textblock("paragraph", "same"),
+            Node::textblock("paragraph", "same!")
         ]
     );
 }
@@ -169,8 +172,11 @@ fn repeated_characters_keep_their_identity_in_a_concurrent_deletion() {
         .build()
         .unwrap();
     let mut alice = Collaboration::new(
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "xxx")])
-            .unwrap(),
+        gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "xxx")],
+        )
+        .unwrap(),
         "default",
     )
     .unwrap();
@@ -215,7 +221,7 @@ fn text_from_two_concurrent_insertions_into_empty_blocks_keeps_both_remote_caret
         .build()
         .unwrap();
     let mut alice = Collaboration::new(
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "")])
             .unwrap(),
         "default",
     )
@@ -294,7 +300,7 @@ fn rectangular_selection_round_trips_between_kits_and_clears_each_cell_once() {
             .build()
             .unwrap()
     };
-    let cell = |text| Node::container("tableCell", vec![Node::text("paragraph", text)]);
+    let cell = |text| Node::container("tableCell", vec![Node::textblock("paragraph", text)]);
     let row = Node::container("tableRow", vec![cell("one"), cell("two")]);
     let editor = gpdoc_plugin::core::Editor::from_document(
         &config(),
@@ -332,7 +338,7 @@ fn rectangular_selection_round_trips_between_kits_and_clears_each_cell_once() {
             .plugin(paragraph())
             .build()
             .unwrap(),
-        vec![Node::text("paragraph", "")],
+        vec![Node::textblock("paragraph", "")],
     )
     .unwrap();
     assert_eq!(
@@ -372,7 +378,8 @@ fn a_failed_crdt_write_preserves_the_document_and_redo_history() {
         }))
         .build()
         .unwrap();
-    let editor = Editor::from_document(&config, vec![Node::text("paragraph", "hello")]).unwrap();
+    let editor =
+        Editor::from_document(&config, vec![Node::textblock("paragraph", "hello")]).unwrap();
     let mut peer = Collaboration::new(editor, "default").unwrap();
     peer.edit(|ed| ed.insert_text("saved")).unwrap();
     peer.undo().unwrap();

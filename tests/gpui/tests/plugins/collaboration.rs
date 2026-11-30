@@ -79,7 +79,7 @@ fn edits_and_carets_follow_the_shared_session() {
         &config,
         DocumentSource::Blocks(vec![Node::container(
             "blockquote",
-            vec![Node::text("paragraph", "abc")],
+            vec![Node::textblock("paragraph", "abc")],
         )]),
     );
     let sent = Rc::new(RefCell::new(vec![]));
@@ -198,9 +198,11 @@ fn edits_and_carets_follow_the_shared_session() {
                 .plugin(gpdoc_plugin_bold::bold())
                 .build()
                 .unwrap();
-            let other =
-                gpdoc::Editor::from_document(&other_config, vec![Node::text("paragraph", "other")])
-                    .unwrap();
+            let other = gpdoc::Editor::from_document(
+                &other_config,
+                vec![Node::textblock("paragraph", "other")],
+            )
+            .unwrap();
             assert!(
                 v.bind_collaboration(
                     Collaboration::new(other, "default").unwrap(),
@@ -223,7 +225,7 @@ fn edits_and_carets_follow_the_shared_session() {
 
             let next = gpdoc::Editor::from_document(
                 v.editor().config(),
-                vec![Node::text("paragraph", "next")],
+                vec![Node::textblock("paragraph", "next")],
             )
             .unwrap();
             v.bind_collaboration(

@@ -208,7 +208,7 @@ mod tests {
                 .plugin(gpdoc_plugin_paragraph::paragraph())
                 .build()
                 .unwrap(),
-            vec![Node::text("paragraph", "text")],
+            vec![Node::textblock("paragraph", "text")],
         )
         .unwrap();
         for (value, expected) in [("left", "center"), ("right", "right"), ("right", "center")] {

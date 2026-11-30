@@ -161,9 +161,11 @@ mod tests {
             }))
             .build()
             .unwrap();
-        let mut editor =
-            gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
-                .unwrap();
+        let mut editor = gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "")],
+        )
+        .unwrap();
         editor
             .paste_text(r#"A [site](/page_(v2) "title") and \[literal](/text)"#)
             .unwrap();

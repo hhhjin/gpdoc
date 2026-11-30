@@ -67,7 +67,7 @@ impl Field {
         };
         let lines = value
             .split('\n')
-            .map(|line| Node::text("paragraph", line))
+            .map(|line| Node::textblock("paragraph", line))
             .collect();
         Input::Text(
             config

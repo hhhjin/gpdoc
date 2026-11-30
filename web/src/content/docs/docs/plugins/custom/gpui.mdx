@@ -51,7 +51,7 @@ fn main() {
             .plugin(caption().with_view(view::caption_view))
             .build()
             .expect("configure caption view");
-        let blocks = vec![Node::text("caption", "A view of the harbor")];
+        let blocks = vec![Node::textblock("caption", "A view of the harbor")];
         let window = cx.open_window(WindowOptions::default(), |_, cx| {
             config.open(DocumentSource::Blocks(blocks), cx).expect("open caption")
         }).expect("open window");

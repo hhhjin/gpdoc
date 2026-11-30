@@ -106,7 +106,7 @@ use gpdoc_plugin_suggestion::Trigger;
 let config = EditorConfig::builder()
     .plugin(paragraph())
     .build()?;
-let editor = Editor::from_document(&config, vec![Node::text("paragraph", "Ask @Ada")])?;
+let editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Ask @Ada")])?;
 let result = Trigger::new('@')
 	.find(editor.document(), Selection::caret(DocPos(9)))
 	.expect("mention query at the caret");

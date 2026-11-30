@@ -72,7 +72,7 @@ fn numbered_view() -> ViewPlugin {
 ```rust
 use gpdoc::{Editor, Node, Value};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "Publish the release")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Publish the release")])?;
 editor.run(gpdoc_plugin_ordered_list::Toggle { start: Some(4), ..Default::default() })?;
 
 assert_eq!(editor.document().blocks()[0].attrs["start"], Value::from(4));

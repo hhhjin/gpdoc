@@ -177,7 +177,7 @@ pub fn horizontal_rule() -> Plugin<Config> {
                         let at = DocPos(after);
                         tx.push(Edit::ReplaceNodes {
                             range: at..at,
-                            nodes: vec![Node::text(kind, "")],
+                            nodes: vec![Node::textblock(kind, "")],
                         });
                         tx.select(Selection::caret(DocPos(after + 1)));
                     }

@@ -31,7 +31,7 @@ fn schema() -> Schema {
 }
 
 fn p(text: &str) -> Node {
-    Node::text("p", text)
+    Node::textblock("p", text)
 }
 fn quote(nodes: Vec<Node>) -> Node {
     Node::container("quote", nodes)
@@ -66,13 +66,16 @@ fn text(runs: Vec<TextRun>) -> Node {
 fn replace_across_ancestors_preserves_right_siblings_and_their_positions() {
     let schema = schema();
     let doc = schema
-        .document(vec![Node::text("h", "abc"), quote(vec![p("def"), p("Z")])])
+        .document(vec![
+            Node::textblock("h", "abc"),
+            quote(vec![p("def"), p("Z")]),
+        ])
         .unwrap();
     let untouched = doc.blocks()[1].child(1);
     let (result, map) = apply_edit(&doc, &replace(2, 8, "X")).unwrap();
     assert_eq!(
         result.blocks(),
-        [Node::text("h", "aXef"), quote(vec![untouched.clone()])]
+        [Node::textblock("h", "aXef"), quote(vec![untouched.clone()])]
     );
     let ContentRef::Blocks(right) = result.blocks()[1].content() else {
         panic!()

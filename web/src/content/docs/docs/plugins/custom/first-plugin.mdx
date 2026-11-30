@@ -43,7 +43,7 @@ fn open_a_caption() -> Result<(), Error> {
         .plugin(paragraph())
         .plugin(caption())
         .build()?;
-    let editor = Editor::from_document(&config, vec![Node::text("caption", "Figure 1")])?;
+    let editor = Editor::from_document(&config, vec![Node::textblock("caption", "Figure 1")])?;
     let block = &editor.document().blocks()[0];
     assert_eq!(block.kind, "caption");
     assert_eq!(block.child(0).projected_text(), "Figure 1");

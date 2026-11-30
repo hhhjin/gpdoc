@@ -12,23 +12,23 @@ pub(super) const CHARACTER_LIMIT: usize = 24;
 
 pub(super) fn example(slug: &str, source: &str) -> Result<(gpdoc::EditorConfigBuilder, Vec<Node>)> {
     let content = match slug {
-        "paragraph" => vec![Node::text("heading", source)],
+        "paragraph" => vec![Node::textblock("heading", source)],
         "table-of-contents" => vec![
-            Node::text("heading", source),
-            Node::text(
+            Node::textblock("heading", source),
+            Node::textblock(
                 "paragraph",
                 "An outline follows the first and second sections.",
             ),
-            Node::text("heading", "Changes"),
+            Node::textblock("heading", "Changes"),
         ],
         "list-item" | "list-keymap" => vec![Node::container(
             "bulletList",
             vec![Node::container(
                 "listItem",
-                vec![Node::text("paragraph", source)],
+                vec![Node::textblock("paragraph", source)],
             )],
         )],
-        _ => vec![Node::text("paragraph", source)],
+        _ => vec![Node::textblock("paragraph", source)],
     };
     let plugins: Vec<gpdoc::EditorPlugin> = match slug {
         "overview" => vec![

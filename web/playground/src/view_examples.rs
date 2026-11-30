@@ -9,7 +9,7 @@ use wasm_bindgen::prelude::*;
 fn paragraphs(lines: &[&str]) -> Vec<Node> {
     lines
         .iter()
-        .map(|text| Node::text("paragraph", *text))
+        .map(|text| Node::textblock("paragraph", *text))
         .collect()
 }
 
@@ -94,12 +94,12 @@ fn example(name: &str) -> Result<Example, JsError> {
             config =
                 config.plugin(gpdoc_plugin_blockquote::blockquote().with_view(block_views::quote));
             vec![
-                Node::text("paragraph", "Draft the outline"),
+                Node::textblock("paragraph", "Draft the outline"),
                 Node::container(
                     "blockquote",
                     paragraphs(&["Review the draft", "Collect feedback"]),
                 ),
-                Node::text("paragraph", "Publish the notes"),
+                Node::textblock("paragraph", "Publish the notes"),
             ]
         }
         "file-handler" => {

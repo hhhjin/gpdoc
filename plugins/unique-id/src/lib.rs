@@ -124,7 +124,7 @@ mod tests {
             .unwrap();
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "hello")],
+            vec![Node::textblock("paragraph", "hello")],
         )
         .unwrap();
         let first = editor.document().blocks()[0].clone();

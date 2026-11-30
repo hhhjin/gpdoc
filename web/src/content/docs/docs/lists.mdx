@@ -40,7 +40,7 @@ let config = EditorConfig::builder()
     .plugin(task_item())
     .plugin(task_list())
     .build()?;
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "")])?;
 editor.insert_text("[ ] ")?;
 editor.insert_text("Review the copy")?;
 

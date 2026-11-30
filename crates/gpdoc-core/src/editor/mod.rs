@@ -214,7 +214,7 @@ impl Draft {
         let parent = pos.parent();
         let index = pos.index(pos.depth());
         let after = doc.resolve(end)?.index(pos.depth());
-        let default = Node::text(config.default_text_block(), "");
+        let default = Node::textblock(config.default_text_block(), "");
         let default_fragment = crate::model::Fragment::from(vec![schema.bind_node(&default)?]);
 
         let replacement =

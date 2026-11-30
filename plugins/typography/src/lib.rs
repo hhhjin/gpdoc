@@ -113,15 +113,17 @@ mod tests {
             .plugin(typography(TypographyOptions::default()))
             .build()
             .unwrap();
-        let mut editor =
-            gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
-                .unwrap();
+        let mut editor = gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "")],
+        )
+        .unwrap();
         for ch in "😀-- \"1/2\" 1/4 4 x 3 (c) ... ".chars() {
             editor.insert_text(&ch.to_string()).unwrap();
         }
         assert_eq!(
             editor.document().blocks(),
-            [Node::text("paragraph", "😀— “1/2” ¼ 4 × 3 © … ")]
+            [Node::textblock("paragraph", "😀— “1/2” ¼ 4 × 3 © … ")]
         );
     }
 }

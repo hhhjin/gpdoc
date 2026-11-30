@@ -55,7 +55,7 @@ fn child_rules_match_overlapping_groups_without_greedy_capture() {
         quote(),
         block("panel", ContentSpec::expression("block{0,2} p")),
     ]);
-    let p = Node::text("p", "text");
+    let p = Node::textblock("p", "text");
     let q = Node::container("quote", vec![p.clone()]);
     for (kids, valid) in [
         (vec![], false),
@@ -140,7 +140,11 @@ fn document_validates_content_shapes_attributes_and_marks_in_descendants() {
     );
     assert!(schema.document(vec![valid]).is_err());
     assert!(schema.document(vec![]).is_err());
-    assert!(schema.document(vec![Node::text("section", "x")]).is_err());
+    assert!(
+        schema
+            .document(vec![Node::textblock("section", "x")])
+            .is_err()
+    );
     assert!(
         schema
             .document(vec![rich_block(vec![mark.clone()], "plain", Attrs::new())])
@@ -202,7 +206,7 @@ fn utf16_positions_roundtrip_across_text_runs_and_nested_blocks() {
     }];
     let doc = Schema::from_declarations(vec![paragraph(), quote()], marks, "block+")
         .unwrap()
-        .document(vec![quoted.clone(), Node::text("p", "")])
+        .document(vec![quoted.clone(), Node::textblock("p", "")])
         .unwrap();
     assert_eq!(p.size(), 6);
     assert_eq!(quoted.size(), 8);
@@ -238,10 +242,10 @@ fn nearest_text_breaks_ties_forward_and_handles_textless_nodes() {
     let divider = Node::leaf("divider", Attrs::new());
     let doc = schema
         .document(vec![
-            Node::text("p", "😀"),
+            Node::textblock("p", "😀"),
             divider.clone(),
             divider.clone(),
-            Node::text("p", ""),
+            Node::textblock("p", ""),
         ])
         .unwrap();
     // Text cursors are 1, 3, and 7. Position 5 is between the two dividers.
@@ -261,7 +265,7 @@ fn nearest_text_breaks_ties_forward_and_handles_textless_nodes() {
 #[test]
 fn snapshots_share_subtrees_and_reject_unaddressable_size() {
     let schema = schema(vec![paragraph(), quote()]);
-    let first = schema.document(vec![Node::text("p", "x")]).unwrap();
+    let first = schema.document(vec![Node::textblock("p", "x")]).unwrap();
     let mut shared = first.blocks()[0].clone();
     let second = schema
         .document(vec![Node::container("quote", vec![shared.clone()])])
@@ -335,7 +339,7 @@ fn opening_a_document_merges_adjacent_text_runs_before_validation() {
             Content::Inline(runs),
         )])
         .unwrap();
-    assert_eq!(doc.blocks(), &[Node::text("caption", "ab")]);
+    assert_eq!(doc.blocks(), &[Node::textblock("caption", "ab")]);
     assert_eq!(doc.root().child(0).child_count(), 1);
 }
 
@@ -404,7 +408,7 @@ fn blank_editor_opens_inside_an_optional_root_wrapper() {
         editor.document().blocks(),
         [gpdoc_core::Node::container(
             "wrapper",
-            vec![gpdoc_core::Node::text("paragraph", "Hello")]
+            vec![gpdoc_core::Node::textblock("paragraph", "Hello")]
         )]
     );
 }

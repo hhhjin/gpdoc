@@ -130,7 +130,7 @@ mod tests {
             .unwrap();
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "a a")],
+            vec![Node::textblock("paragraph", "a a")],
         )
         .unwrap();
         editor.run(SetSearchTerm("a".to_owned())).unwrap();

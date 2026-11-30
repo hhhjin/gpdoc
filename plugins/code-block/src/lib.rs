@@ -119,7 +119,7 @@ mod tests {
             .build()
             .unwrap();
         let source = "fn main() { /* 20°C */ }";
-        let content = Node::text("paragraph", source).content().to_owned();
+        let content = Node::textblock("paragraph", source).content().to_owned();
         let editor = gpdoc_plugin::core::Editor::from_document(
             &config,
             vec![Node::new(

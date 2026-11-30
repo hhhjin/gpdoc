@@ -79,7 +79,7 @@ Use the configuration above to replace both occurrences of `draft` in one transa
 use gpdoc::{Editor, Node};
 use gpdoc_plugin_find_and_replace::{results, ReplaceAll, SetReplaceTerm, SetSearchTerm};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "draft and draft")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "draft and draft")])?;
 
 editor.run(SetSearchTerm("draft".into()))?;
 assert_eq!(results(&editor).ranges.len(), 2);
@@ -88,7 +88,7 @@ editor.run(SetReplaceTerm("final".into()))?;
 editor.run(ReplaceAll)?;
 assert_eq!(
 	editor.document().blocks(),
-	[Node::text("paragraph", "final and final")],
+	[Node::textblock("paragraph", "final and final")],
 );
 ```
 

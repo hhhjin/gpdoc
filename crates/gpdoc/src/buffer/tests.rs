@@ -26,7 +26,7 @@ fn fixture(declare: impl FnOnce(&mut PluginSpec)) -> EditorConfigBuilder {
     }))
 }
 fn p(text: &str) -> Node {
-    Node::text("p", text)
+    Node::textblock("p", text)
 }
 fn buffer(nodes: Vec<Node>) -> InputBuffer {
     InputBuffer::open(
@@ -60,8 +60,8 @@ fn edits_reuse_highlighting_for_unchanged_blocks() {
     let source = "fn example() {}\n".repeat(1000);
     let nodes = vec![
         p("a"),
-        Node::text("codeBlock", &source),
-        Node::text("codeBlock", "x"),
+        Node::textblock("codeBlock", &source),
+        Node::textblock("codeBlock", "x"),
     ];
     let mut buffer = InputBuffer::open(Editor::from_document(&config, nodes).unwrap()).unwrap();
     assert_eq!(calls.load(Ordering::Relaxed), 2);
@@ -449,7 +449,7 @@ fn fold_projects_only_visible_blocks_and_maps_view_state_through_edits() {
     let section = Node::container(
         "section",
         vec![
-            Node::text("title", "Summary"),
+            Node::textblock("title", "Summary"),
             Node::container("body", vec![p("Hidden")]),
         ],
     );
@@ -508,13 +508,13 @@ fn persistent_fold_toggles_expansion_attribute_and_undo_restores_it() {
             vec![Node::container(
                 "section",
                 vec![
-                    Node::text("title", "Outer"),
+                    Node::textblock("title", "Outer"),
                     Node::container(
                         "body",
                         vec![Node::container(
                             "section",
                             vec![
-                                Node::text("title", "Nested"),
+                                Node::textblock("title", "Nested"),
                                 Node::container("body", vec![p("Body")]),
                             ],
                         )],

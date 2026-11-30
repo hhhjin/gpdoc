@@ -211,7 +211,7 @@ fn enter(
     let mut tx = view.editor().transaction();
     tx.push(Edit::ReplaceNodes {
         range: at..at,
-        nodes: vec![Node::text(default, "")],
+        nodes: vec![Node::textblock(default, "")],
     });
     if let Some(range) = remove {
         tx.push(Edit::ReplaceNodes {

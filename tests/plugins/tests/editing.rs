@@ -16,7 +16,10 @@ fn replace_across_paragraphs_and_undo() {
         .plugin(paragraph_plugin())
         .build()
         .unwrap();
-    let original = vec![Node::text("paragraph", "ab"), Node::text("paragraph", "cd")];
+    let original = vec![
+        Node::textblock("paragraph", "ab"),
+        Node::textblock("paragraph", "cd"),
+    ];
     let mut editor = gpdoc_plugin::core::Editor::from_document(&config, original.clone()).unwrap();
     let selection = Selection::Text {
         anchor: DocPos(2),
@@ -26,7 +29,7 @@ fn replace_across_paragraphs_and_undo() {
     editor.insert_text("X").unwrap();
     assert_eq!(
         editor.document().blocks(),
-        &[Node::text("paragraph", "aXd")]
+        &[Node::textblock("paragraph", "aXd")]
     );
     assert_eq!(editor.selection(), Selection::caret(DocPos(3)));
     editor.undo().unwrap();
@@ -60,7 +63,7 @@ fn editor_with(blocks: Vec<Node>) -> gpdoc_plugin::core::Editor {
 }
 
 fn paragraph(text: &str) -> Node {
-    Node::text("paragraph", text)
+    Node::textblock("paragraph", text)
 }
 
 #[test]
@@ -307,7 +310,9 @@ fn crossing_a_heading_and_paragraph_keeps_the_first_blocks_attributes() {
     let title = Node::new(
         "heading",
         Attrs::from([("level".into(), Value::from(2))]),
-        Node::text("paragraph", "First draft").content().to_owned(),
+        Node::textblock("paragraph", "First draft")
+            .content()
+            .to_owned(),
     );
     let mut editor = editor_with(vec![title.clone(), paragraph("Body text")]);
     editor
@@ -579,8 +584,9 @@ fn inline_code_excludes_formatting_marks_on_the_same_text() {
 
 #[test]
 fn paragraph_break_at_heading_boundaries_and_inside_text() {
-    let h2 =
-        |text| Node::text("heading", text).with_attrs(Attrs::from([("level".into(), 2.into())]));
+    let h2 = |text| {
+        Node::textblock("heading", text).with_attrs(Attrs::from([("level".into(), 2.into())]))
+    };
     for (original, anchor, head, expected, caret) in [
         (h2("ab"), 1, 1, vec![paragraph(""), h2("ab")], 3),
         (h2("ab"), 2, 2, vec![h2("a"), h2("b")], 4),
@@ -615,7 +621,7 @@ fn paragraph_break_uses_list_handler_and_paste_keeps_heading_type() {
         &[Node::container("bulletList", vec![item("a"), item("b")])]
     );
 
-    let mut editor = editor_with(vec![Node::text("heading", "a")]);
+    let mut editor = editor_with(vec![Node::textblock("heading", "a")]);
     editor.select(Selection::caret(DocPos(2))).unwrap();
     editor.paste_text("\nb").unwrap();
     assert_eq!(editor.document().blocks()[1].kind, "heading");
@@ -629,7 +635,8 @@ fn paragraph_break_in_code_replaces_selection_with_literal_newline() {
         .build()
         .unwrap();
     let code = |text| {
-        Node::text("codeBlock", text).with_attrs(Attrs::from([("language".into(), "rust".into())]))
+        Node::textblock("codeBlock", text)
+            .with_attrs(Attrs::from([("language".into(), "rust".into())]))
     };
     let mut editor =
         gpdoc_plugin::core::Editor::from_document(&config, vec![code("a😀b")]).unwrap();

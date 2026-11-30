@@ -160,7 +160,7 @@ fn selection_range(ctx: CommandContext<'_>) -> (usize, usize) {
 fn empty_cell(header: bool) -> Node {
     Node::container(
         if header { "tableHeader" } else { "tableCell" },
-        vec![Node::text("paragraph", "")],
+        vec![Node::textblock("paragraph", "")],
     )
 }
 

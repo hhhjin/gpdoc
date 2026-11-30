@@ -33,7 +33,7 @@ let config = EditorConfig::builder()
     .plugin(unique_id(["paragraph"]))
     .build()
     .expect("configure editor");
-let editor = Editor::from_document(&config, vec![Node::text("paragraph", "Release notes")])?;
+let editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Release notes")])?;
 let id = editor.document().blocks()[0].attrs.get("id");
 assert!(matches!(id, Some(Value::String(id)) if !id.is_empty()));
 ```

@@ -32,7 +32,7 @@ let config = EditorConfig::builder()
     .plugin(paragraph())
     .build()
     .expect("configure editor");
-let editor = Editor::from_document(&config, vec![Node::text("paragraph", "Hi")])?;
+let editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Hi")])?;
 let mut alice = Collaboration::new(editor, "default")?;
 
 let seed = alice.update_since(&StateVector::default())?;
@@ -62,7 +62,7 @@ Place Alice's caret after `Hi`, then insert an exclamation mark. `edit` runs the
 alice.select(Selection::caret(DocPos(3)))?;
 let (_, update) = alice.edit(|editor| editor.insert_text("!"))?;
 bob.apply_update(&update)?;
-assert_eq!(bob.editor().document().blocks(), [Node::text("paragraph", "Hi!")]);
+assert_eq!(bob.editor().document().blocks(), [Node::textblock("paragraph", "Hi!")]);
 ```
 
 ### `undo` and `redo`
@@ -71,9 +71,9 @@ Each session keeps its own edit history. Send an undo or redo update to peers ju
 
 ```rust
 bob.apply_update(&alice.undo()?)?;
-assert_eq!(bob.editor().document().blocks(), [Node::text("paragraph", "Hi")]);
+assert_eq!(bob.editor().document().blocks(), [Node::textblock("paragraph", "Hi")]);
 bob.apply_update(&alice.redo()?)?;
-assert_eq!(bob.editor().document().blocks(), [Node::text("paragraph", "Hi!")]);
+assert_eq!(bob.editor().document().blocks(), [Node::textblock("paragraph", "Hi!")]);
 ```
 
 ## Work with a fork of the session

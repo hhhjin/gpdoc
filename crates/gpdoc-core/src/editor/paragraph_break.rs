@@ -75,7 +75,7 @@ fn boundary_break(
                         && !ty.spec.has_required_attrs()
                 }) && parent.can_replace_with(schema, index, index + remove, name, &[])
             })
-            .map(|kind| Node::text(kind, "")))
+            .map(|kind| Node::textblock(kind, "")))
     };
 
     if at_start

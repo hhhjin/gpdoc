@@ -266,7 +266,7 @@ impl<'a> Reader<'a> {
             Tag::Item => {
                 let mut blocks = self.blocks(children);
                 if blocks.first().is_none_or(|n| n.kind != "paragraph") {
-                    blocks.insert(0, Node::text("paragraph", ""));
+                    blocks.insert(0, Node::textblock("paragraph", ""));
                 }
                 let task = checked.is_some()
                     && self.schema.node_spec("taskList").is_some()
@@ -479,7 +479,7 @@ pub(super) fn parse(
     }
     let mut nodes = reader.blocks(stack.pop().expect("root frame").children);
     if nodes.is_empty() {
-        nodes.push(Node::text(config.default_text_block(), ""));
+        nodes.push(Node::textblock(config.default_text_block(), ""));
     }
     Ok(Conversion {
         value: nodes,

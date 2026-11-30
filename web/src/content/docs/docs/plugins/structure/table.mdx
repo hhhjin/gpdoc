@@ -80,7 +80,7 @@ The default `table()` view uses the surrounding text color for selection and res
 use gpdoc::{Editor, Node};
 use std::num::NonZeroUsize;
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "")])?;
 editor.run(gpdoc_plugin_table::Insert {
     rows: NonZeroUsize::new(3).unwrap(),
     columns: NonZeroUsize::new(2).unwrap(),

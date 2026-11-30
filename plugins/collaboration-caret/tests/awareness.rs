@@ -10,8 +10,11 @@ fn remote_caret_tracks_text_and_disappears_on_disconnect() {
         .build()
         .unwrap();
     let mut alice = Collaboration::new(
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "A😀B")])
-            .unwrap(),
+        gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "A😀B")],
+        )
+        .unwrap(),
         "default",
     )
     .unwrap();

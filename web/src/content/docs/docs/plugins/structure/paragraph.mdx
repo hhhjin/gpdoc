@@ -72,12 +72,12 @@ With the configuration above, open a document with an initial paragraph.
 ```rust
 use gpdoc::{Editor, Node};
 
-let block = Node::text("paragraph", "Write here.");
+let block = Node::textblock("paragraph", "Write here.");
 let mut editor = Editor::from_document(&config, vec![block.clone()])?;
 assert_eq!(editor.document().blocks(), &[block]);
 ```
 
-For an empty editor, pass `Node::text("paragraph", "")` as the first block.
+For an empty editor, pass `Node::textblock("paragraph", "")` as the first block.
 
 ## Commands
 

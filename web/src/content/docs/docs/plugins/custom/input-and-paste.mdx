@@ -64,15 +64,15 @@ fn convert_a_caption_marker() -> Result<(), Error> {
     editor.insert_text(" ")?;
     assert_eq!(editor.document().blocks()[0].kind, "caption");
     editor.undo()?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", ">")]);
+    assert_eq!(editor.document().blocks(), [Node::textblock("paragraph", ">")]);
 
     let mut editor = Editor::from_config(&config)?;
     editor.paste_text("> ")?;
     assert_eq!(editor.document().blocks()[0].kind, "caption");
     editor.undo()?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "")]);
+    assert_eq!(editor.document().blocks(), [Node::textblock("paragraph", "")]);
     editor.paste_text("> Figure 1")?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "> Figure 1")]);
+    assert_eq!(editor.document().blocks(), [Node::textblock("paragraph", "> Figure 1")]);
     Ok(())
 }
 ```

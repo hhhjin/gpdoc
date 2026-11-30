@@ -45,7 +45,7 @@ impl ParagraphExample {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str) -> Result<ParagraphExample, JsError> {
         let config = example_config()?;
-        let editor = Editor::from_document(&config, vec![Node::text("paragraph", text)])?;
+        let editor = Editor::from_document(&config, vec![Node::textblock("paragraph", text)])?;
         Ok(Self { editor })
     }
 

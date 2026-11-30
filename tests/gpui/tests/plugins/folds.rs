@@ -12,13 +12,13 @@ fn keyboard_edits_folded_content() {
         .plugin(details().with_view(|| disclosure(DetailsSummary::render)))
         .build()
         .unwrap();
-    let summary = Node::text("detailsSummary", "Summary");
+    let summary = Node::textblock("detailsSummary", "Summary");
     let summary_end = DocPos(summary.size());
     let blocks = vec![Node::container(
         "details",
         vec![
             summary,
-            Node::container("detailsContent", vec![Node::text("paragraph", "Body")]),
+            Node::container("detailsContent", vec![Node::textblock("paragraph", "Body")]),
         ],
     )];
     let mut app = TestAppContext::single();
@@ -78,14 +78,14 @@ fn nested_disclosures_align_and_keep_the_body_editable() {
         Node::container(
             "details",
             vec![
-                Node::text("detailsSummary", title),
+                Node::textblock("detailsSummary", title),
                 Node::container("detailsContent", vec![content]),
             ],
         )
     };
     let blocks = vec![section(
         "Outer",
-        section("Inner", Node::text("paragraph", "Value")),
+        section("Inner", Node::textblock("paragraph", "Value")),
     )];
     let (entity, cx) = open_editor(&mut app, &config, DocumentSource::Blocks(blocks));
     let outer = cx.debug_bounds("gpdoc-disclosure-1").unwrap();

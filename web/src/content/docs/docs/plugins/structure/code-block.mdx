@@ -78,7 +78,7 @@ Place a language label above the editable source. A code block with no language 
 use gpdoc::{Editor, Node, Value};
 use gpdoc_plugin_code_block::Language;
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "fn main() {}")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "fn main() {}")])?;
 editor.run(gpdoc_plugin_code_block::Set(Language::Set("rust".into())))?;
 
 let block = &editor.document().blocks()[0];

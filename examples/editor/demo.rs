@@ -245,7 +245,7 @@ mod tests {
                         "taskList",
                         vec![Node::container(
                             "taskItem",
-                            vec![Node::text("paragraph", "Review")],
+                            vec![Node::textblock("paragraph", "Review")],
                         )],
                     )]),
                     cx,
@@ -293,7 +293,7 @@ mod tests {
         let editor = app.update(|cx| {
             config
                 .open(
-                    DocumentSource::Blocks(vec![Node::text("paragraph", "Meeting notes")]),
+                    DocumentSource::Blocks(vec![Node::textblock("paragraph", "Meeting notes")]),
                     cx,
                 )
                 .unwrap()

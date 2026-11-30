@@ -42,7 +42,7 @@ At the start of a paragraph, type `---`. The editor inserts the divider and puts
 ```rust
 use gpdoc::{Editor, Node};
 
-let next_section = Node::text("paragraph", "Next section");
+let next_section = Node::textblock("paragraph", "Next section");
 let mut editor = Editor::from_document(&config, vec![next_section.clone()])?;
 editor.run(gpdoc_plugin_horizontal_rule::Set)?;
 

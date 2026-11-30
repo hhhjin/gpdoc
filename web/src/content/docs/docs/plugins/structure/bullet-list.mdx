@@ -72,7 +72,7 @@ fn bullets_view() -> ViewPlugin {
 ```rust
 use gpdoc::{Editor, Node};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "Keep a changelog")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Keep a changelog")])?;
 editor.run(gpdoc_plugin_bullet_list::Toggle)?;
 
 assert_eq!(editor.document().blocks()[0].kind, "bulletList");

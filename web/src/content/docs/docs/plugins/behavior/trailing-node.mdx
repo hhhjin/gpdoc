@@ -35,12 +35,12 @@ let config = EditorConfig::builder()
     .plugin(trailing_node())
     .build()
     .expect("configure editor");
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "Release notes")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Release notes")])?;
 editor.run(gpdoc_plugin_heading::Set(gpdoc_plugin_heading::Level::H1))?;
 
 assert_eq!(
 	editor.document().blocks().last(),
-	Some(&Node::text("paragraph", "")),
+	Some(&Node::textblock("paragraph", "")),
 );
 ```
 
@@ -72,7 +72,7 @@ Opening existing content preserves its final block. The plugin checks the end of
 
 ```rust
 use gpdoc::Editor;
-let initial = Editor::from_document(&config, vec![Node::text("heading", "Release notes")])?;
+let initial = Editor::from_document(&config, vec![Node::textblock("heading", "Release notes")])?;
 assert_eq!(initial.document().blocks().len(), 1);
 ```
 
@@ -82,7 +82,7 @@ The triggering edit and the appended paragraph share one history entry. After th
 
 ```rust
 editor.undo()?;
-assert_eq!(editor.document().blocks(), [Node::text("paragraph", "Release notes")]);
+assert_eq!(editor.document().blocks(), [Node::textblock("paragraph", "Release notes")]);
 ```
 
 ## Source code

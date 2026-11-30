@@ -175,7 +175,7 @@ impl TextInputTransaction {
             Selection::NodeRange { .. } if !first.is_empty() || !rest.is_empty() => {
                 let range = selection.bounds(&next.state.doc);
                 let caret = DocPos(range.start.0 + 1);
-                let paragraph = crate::Node::text(self.config.default_text_block(), "");
+                let paragraph = crate::Node::textblock(self.config.default_text_block(), "");
                 next.step(&Edit::ReplaceNodes {
                     range,
                     nodes: vec![paragraph],
@@ -194,7 +194,7 @@ impl TextInputTransaction {
                     .ok_or(Error::InvalidPosition(at))?;
                 next.step(&Edit::ReplaceNodes {
                     range: at..at,
-                    nodes: vec![crate::Node::text(kind, "")],
+                    nodes: vec![crate::Node::textblock(kind, "")],
                 })?;
                 next.state.selection = Selection::caret(DocPos(at.0 + 1));
             }

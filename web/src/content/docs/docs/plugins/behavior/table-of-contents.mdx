@@ -35,7 +35,7 @@ let config = EditorConfig::builder()
     .plugin(table_of_contents())
     .build()
     .expect("configure editor");
-let editor = Editor::from_document(&config, vec![Node::text("heading", "Release notes")])?;
+let editor = Editor::from_document(&config, vec![Node::textblock("heading", "Release notes")])?;
 
 let entries = headings(editor.document());
 assert_eq!(entries[0].text, "Release notes");

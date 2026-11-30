@@ -96,7 +96,7 @@ impl SelectionBehavior for CellSelection {
         let doc = ctx.document();
         let positions = TableMap::selected_cells(doc, anchor, head)
             .ok_or_else(|| Error::InvalidEdit("invalid table selection".into()))?;
-        let paragraph = Node::text(ctx.config().default_text_block(), "");
+        let paragraph = Node::textblock(ctx.config().default_text_block(), "");
         let mut target = head.0 + 2;
         let mut tx = ctx.transaction();
         // Replacing in reverse order keeps all remaining ranges relative to this document.

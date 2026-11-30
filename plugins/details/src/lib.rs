@@ -60,7 +60,7 @@ pub fn details_with_persistence(persist: bool) -> Plugin {
                 nodes: vec![Node::container(
                     "details",
                     vec![
-                        Node::text("detailsSummary", ""),
+                        Node::textblock("detailsSummary", ""),
                         Node::container("detailsContent", children),
                     ],
                 )],
