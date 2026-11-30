@@ -34,7 +34,7 @@ pub fn horizontal_rule() -> Plugin<Config> {
             let doc = ctx.document.root();
             let schema = ctx.schema;
             let pos = doc.resolve(head.0)?;
-            if pos.depth() == 0 || pos.parent().kind == "codeBlock" || pos.parent_offset > 4 {
+            if pos.depth() == 0 || schema.is_code(pos.parent().kind()) || pos.parent_offset > 4 {
                 return Ok(None);
             }
             let prefix = pos

@@ -36,7 +36,7 @@ let config = EditorConfig::builder()
 
 | Type | Declaration |
 | --- | --- |
-| `NodeSpec` | `block(name)`, `inline(name)`, and `new(name, placement)` create ungrouped leaves. Use `group(name)` to add a group, `content(spec)` to declare children, and `attrs(specs)` to set attributes. For example, a top-level paragraph typically uses `group("block").content("inline*")`. |
+| `NodeSpec` | `block(name)`, `inline(name)`, and `new(name, placement)` create ungrouped leaves. Use `group(name)` to add a group, `content(spec)` to declare children, and `attrs(specs)` to set attributes. Use `code(true)` for code text and `isolating(true)` to preserve boundaries during replacement fitting. For example, a top-level paragraph typically uses `group("block").content("inline*")`. |
 | `MarkSpec` | `new(name)` creates an inclusive mark that excludes its own type. Use `group(name)`, `attrs(specs)`, `excludes(expression)`, and `inclusive_end(bool)` to change its behavior. In an exclusion expression, `_` excludes all marks and the empty string permits distinct marks of the same type. |
 | `ContentSpec` | Use `Leaf`, `LineBreak`, or `expression(content)`. To specify allowed marks, use `with_marks(content, marks)`, `inline(marks)` for `inline*`, or `text(marks)` for `text*`. Pass `AllowedMarks::All` or `AllowedMarks::Only(Vec<String>)`. |
 | `AttrSpecs` | Maps field names to `AttrSpec::required(kind)`, `optional(kind)`, or `with_default(kind, value)`. The supported `AttrType` values are `Json`, `NullableString`, `String`, `Integer`, and `Bool`. |

@@ -5,13 +5,7 @@ use gpdoc_core::model::{
 use serde_json::Value;
 
 fn block(name: &str, content: ContentSpec) -> NodeSpec {
-    NodeSpec {
-        placement: Placement::Block,
-        name: name.into(),
-        groups: vec!["block".into()],
-        attrs: AttrSpecs::new(),
-        content,
-    }
+    NodeSpec::block(name).group("block").content(content)
 }
 fn paragraph() -> NodeSpec {
     block("p", ContentSpec::text(AllowedMarks::All))
@@ -280,13 +274,7 @@ fn snapshots_share_subtrees_and_reject_unaddressable_size() {
 
 #[test]
 fn schema_enforces_placement_and_ordered_inline_rules() {
-    let mention = NodeSpec {
-        placement: Placement::Inline,
-        name: "mention".into(),
-        groups: vec!["reference".into()],
-        attrs: Default::default(),
-        content: ContentSpec::Leaf,
-    };
+    let mention = NodeSpec::inline("mention").group("reference");
     let reference = block("reference_line", ContentSpec::expression("reference text*"));
     let schema = schema(vec![paragraph(), quote(), mention.clone(), reference]);
     let reference = |nodes| Node::new("reference_line", Attrs::new(), Content::Inline(nodes));

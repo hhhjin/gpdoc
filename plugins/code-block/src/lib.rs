@@ -62,6 +62,7 @@ fn register_code_block(p: &mut PluginSpec<Config>) {
     });
     p.node(
         NodeSpec::block("codeBlock")
+            .code(true)
             .group("block")
             .content(ContentSpec::text(AllowedMarks::Only(vec![])))
             .attrs(AttrSpecs::from([(

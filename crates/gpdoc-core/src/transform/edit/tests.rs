@@ -1,7 +1,5 @@
 use super::*;
-use crate::model::declarations::{
-    AllowedMarks, AttrSpecs, ContentSpec, MarkSpec, NodeSpec, Placement,
-};
+use crate::model::declarations::{AllowedMarks, AttrSpecs, ContentSpec, MarkSpec, NodeSpec};
 use crate::model::{Content, ContentRef, TextRun};
 
 fn schema() -> Schema {
@@ -9,13 +7,7 @@ fn schema() -> Schema {
     let children = ContentSpec::expression("block+");
     let nodes = [("p", text.clone()), ("h", text), ("quote", children)]
         .into_iter()
-        .map(|(name, content)| NodeSpec {
-            placement: Placement::Block,
-            name: name.into(),
-            groups: vec!["block".into()],
-            attrs: AttrSpecs::new(),
-            content,
-        })
+        .map(|(name, content)| NodeSpec::block(name).group("block").content(content))
         .collect();
     let marks = [("bold", true), ("link", false)]
         .into_iter()

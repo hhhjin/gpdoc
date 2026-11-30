@@ -110,6 +110,8 @@ pub struct NodeSpec {
     pub groups: Vec<String>,
     pub attrs: AttrSpecs,
     pub content: ContentSpec,
+    pub code: bool,
+    pub isolating: bool,
 }
 impl NodeSpec {
     /// An ungrouped leaf. Use `.group("block")` for a top-level block.
@@ -128,11 +130,25 @@ impl NodeSpec {
             groups: vec![],
             attrs: AttrSpecs::new(),
             content: ContentSpec::Leaf,
+            code: false,
+            isolating: false,
         }
     }
 
     pub fn group(mut self, group: impl Into<String>) -> Self {
         self.groups.push(group.into());
+        self
+    }
+
+    /// Treat this node's text as code when converting blocks and applying typing rules.
+    pub fn code(mut self, code: bool) -> Self {
+        self.code = code;
+        self
+    }
+
+    /// Preserve this node's boundaries when fitting replacements.
+    pub fn isolating(mut self, isolating: bool) -> Self {
+        self.isolating = isolating;
         self
     }
 
@@ -266,6 +282,8 @@ impl Schema {
                     content,
                     marks,
                     inline,
+                    code: spec.code,
+                    isolating: spec.isolating,
                     linebreak_replacement: matches!(spec.content, ContentSpec::LineBreak),
                     group: groups.join(" "),
                     attrs: attribute_specs(&spec.attrs),

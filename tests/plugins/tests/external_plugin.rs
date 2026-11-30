@@ -1193,6 +1193,55 @@ fn column_selection_formats_only_the_selected_paragraphs() {
 }
 
 #[test]
+fn custom_code_blocks_round_trip_line_breaks_using_their_schema() {
+    unit_command!(SetSource, "setSource");
+    let source = Plugin::<()>::new("source", |p| {
+        p.node(
+            NodeSpec::block("source")
+                .group("block")
+                .content("text*")
+                .code(true)
+                .isolating(true),
+        );
+        p.command::<SetSource>(|ctx, _| {
+            gpdoc_plugin::textblock::set_node("source", Attrs::new())(ctx, Attrs::new())
+        });
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(source)
+        .plugin(gpdoc_plugin_hard_break::hard_break())
+        .build()
+        .unwrap();
+    assert!(config.schema().is_isolating("source"));
+    let initial = Node::new(
+        "paragraph",
+        Attrs::new(),
+        Content::Inline(vec![
+            TextRun {
+                text: "😀".into(),
+                marks: vec![],
+            }
+            .into(),
+            Node::leaf("hardBreak", Attrs::new()),
+            TextRun {
+                text: "z".into(),
+                marks: vec![],
+            }
+            .into(),
+        ]),
+    );
+    let mut editor = Editor::from_document(&config, vec![initial.clone()]).unwrap();
+    editor.run(SetSource).unwrap();
+    assert_eq!(
+        editor.document().blocks(),
+        &[Node::textblock("source", "😀\nz")]
+    );
+    editor.run(gpdoc_plugin_paragraph::Set).unwrap();
+    assert_eq!(editor.document().blocks(), &[initial]);
+}
+
+#[test]
 fn checking_availability_leaves_id_generation_until_commit() {
     use std::sync::{
         Arc,
@@ -1277,5 +1326,42 @@ fn toggling_a_quote_or_list_twice_restores_selected_cell_contents() {
             assert_eq!(editor.document().root().to_json(), initial);
             assert_eq!(editor.selection(), selection);
         }
+    }
+}
+
+#[test]
+fn custom_code_block_preserves_schema_permitted_inline_children() {
+    unit_command!(SetSnippet, "setSnippet");
+    let snippet = Plugin::<()>::new("snippet", |p| {
+        p.node(NodeSpec::inline("placeholder"));
+        p.node(
+            NodeSpec::block("snippet")
+                .group("block")
+                .code(true)
+                .content("text* placeholder (text | hardBreak)*"),
+        );
+        p.command::<SetSnippet>(|ctx, _| {
+            gpdoc_plugin::textblock::set_node("snippet", Attrs::new())(ctx, Attrs::new())
+        });
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(snippet)
+        .plugin(gpdoc_plugin_hard_break::hard_break())
+        .build()
+        .unwrap();
+    let children = vec![
+        Node::leaf("placeholder", Attrs::new()),
+        Node::leaf("hardBreak", Attrs::new()),
+    ];
+    let initial = Node::new("paragraph", Attrs::new(), Content::Inline(children.clone()));
+    let expected = Node::new("snippet", Attrs::new(), Content::Inline(children));
+    let mut editor = Editor::from_document(&config, vec![initial]).unwrap();
+    for _ in 0..2 {
+        assert!(matches!(
+            editor.run(SetSnippet),
+            Ok(CommandOutcome::Applied(_))
+        ));
+        assert_eq!(editor.document().blocks(), std::slice::from_ref(&expected));
     }
 }

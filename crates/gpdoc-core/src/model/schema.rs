@@ -189,6 +189,9 @@ impl Schema {
     pub fn node_spec(&self, name: &str) -> Option<&SchemaNodeSpec> {
         self.node_type(name).map(|ty| &ty.spec)
     }
+    pub fn is_code(&self, name: &str) -> bool {
+        self.node_spec(name).is_some_and(|spec| spec.code)
+    }
     pub fn mark_spec(&self, name: &str) -> Option<&SchemaMarkSpec> {
         self.mark_type(name).map(|ty| &ty.spec)
     }

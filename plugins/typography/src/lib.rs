@@ -78,7 +78,7 @@ pub fn typography(options: TypographyOptions) -> Plugin<Config> {
                 return Ok(None);
             }
             let pos = ctx.document.resolve(head)?;
-            if pos.parent().kind == "codeBlock"
+            if ctx.schema.is_code(pos.parent().kind())
                 || pos.marks(ctx.schema).iter().any(|m| m.kind == "code")
             {
                 return Ok(None);

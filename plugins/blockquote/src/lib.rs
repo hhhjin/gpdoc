@@ -82,7 +82,7 @@ fn wrap_input(ctx: InputRuleContext<'_>) -> Result<Option<Vec<Edit>>, Error> {
     }
     let doc = ctx.document.root();
     let pos = doc.resolve(head.0)?;
-    if pos.parent().kind == "codeBlock" || pos.depth() == 0 {
+    if ctx.schema.is_code(pos.parent().kind()) || pos.depth() == 0 {
         return Ok(None);
     }
     let start = DocPos(pos.start(pos.depth()));
