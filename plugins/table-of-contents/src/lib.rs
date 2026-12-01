@@ -182,7 +182,7 @@ mod tests {
                     Node::new(
                         "heading",
                         [("level".into(), Value::from(level))].into(),
-                        Node::text("heading", label).content().to_owned(),
+                        Node::textblock("heading", label).content().to_owned(),
                     )
                 })
                 .into(),

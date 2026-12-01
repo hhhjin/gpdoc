@@ -75,7 +75,7 @@ Use `block.node.attrs` to read the level. This wrapper displays the level beside
 use gpdoc::{Editor, Node, Value};
 use gpdoc_plugin_heading::{Level, Set};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "Release notes")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Release notes")])?;
 editor.run(Set(Level::H2))?;
 assert_eq!(editor.document().blocks()[0].attrs["level"], Value::from(2));
 ```

@@ -12,7 +12,7 @@ fn cell_selection_formatting_and_resize() {
         Node::container(
             "tableRow",
             [a, b]
-                .map(|text| Node::container("tableCell", vec![Node::text("paragraph", text)]))
+                .map(|text| Node::container("tableCell", vec![Node::textblock("paragraph", text)]))
                 .to_vec(),
         )
     };
@@ -97,7 +97,7 @@ fn merged_cell_layout_hit_testing_and_ime_share_document_positions() {
     use gpdoc_core::{Attrs, Content};
     use gpui::{Focusable, div, prelude::*};
 
-    let cell = |text: &str| Node::container("tableCell", vec![Node::text("paragraph", text)]);
+    let cell = |text: &str| Node::container("tableCell", vec![Node::textblock("paragraph", text)]);
     let merged = Node::new(
         "tableCell",
         Attrs::from([
@@ -106,8 +106,8 @@ fn merged_cell_layout_hit_testing_and_ime_share_document_positions() {
             ("colwidth".into(), Value::from(vec![60, 80])),
         ]),
         Content::Blocks(vec![
-            Node::text("paragraph", "A"),
-            Node::text("paragraph", "second"),
+            Node::textblock("paragraph", "A"),
+            Node::textblock("paragraph", "second"),
         ]),
     );
     let blocks = vec![Node::container(
@@ -119,7 +119,7 @@ fn merged_cell_layout_hit_testing_and_ime_share_document_positions() {
                 vec![Node::new(
                     "tableCell",
                     Attrs::from([("rowspan".into(), 2.into())]),
-                    Content::Blocks(vec![Node::text("paragraph", "C")]),
+                    Content::Blocks(vec![Node::textblock("paragraph", "C")]),
                 )],
             ),
             // Both cells extend into the final row, which owns no new cells.
@@ -218,7 +218,7 @@ fn spanning_cell_uses_all_rows_beyond_native_grid_line_range() {
         Attrs::from([("rowspan".into(), Value::from(COUNT))]),
         Content::Blocks(
             ["one", "two", "three"]
-                .map(|t| Node::text("paragraph", t))
+                .map(|t| Node::textblock("paragraph", t))
                 .to_vec(),
         ),
     );
@@ -249,13 +249,13 @@ fn spanning_cell_uses_all_rows_beyond_native_grid_line_range() {
 fn merged_cell_fits_in_existing_row_heights() {
     use gpdoc_core::{Attrs, Content};
 
-    let cell = |text| Node::container("tableCell", vec![Node::text("paragraph", text)]);
+    let cell = |text| Node::container("tableCell", vec![Node::textblock("paragraph", text)]);
     let merged = Node::new(
         "tableCell",
         Attrs::from([("rowspan".into(), 3.into())]),
         Content::Blocks(
             ["one", "two", "three"]
-                .map(|t| Node::text("paragraph", t))
+                .map(|t| Node::textblock("paragraph", t))
                 .to_vec(),
         ),
     );

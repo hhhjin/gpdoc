@@ -18,7 +18,9 @@ pub use json::JsonError;
 pub use node::{Content, ContentRef, Mark, Node, NodeData, TextRun, TextRunRef};
 pub use replace::Slice;
 pub use resolvedpos::{NodeRange, ResolvedPos};
-pub use schema::{AttributeSpec, MarkSpec, MarkType, NodeSpec, NodeType, Schema, SchemaSpec};
+pub use schema::{
+    AttributeSpec, MarkType, NodeType, Schema, SchemaMarkSpec, SchemaNodeSpec, SchemaSpec,
+};
 
 pub type Attrs = std::collections::BTreeMap<String, serde_json::Value>;
 

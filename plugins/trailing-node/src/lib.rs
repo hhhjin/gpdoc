@@ -61,16 +61,19 @@ mod tests {
             .unwrap();
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "hello")],
+            vec![Node::textblock("paragraph", "hello")],
         )
         .unwrap();
         editor.run(Set(Level::H1)).unwrap();
         assert_eq!(editor.document().blocks().len(), 2);
-        assert_eq!(editor.document().blocks()[1], Node::text("paragraph", ""));
+        assert_eq!(
+            editor.document().blocks()[1],
+            Node::textblock("paragraph", "")
+        );
         editor.undo().unwrap();
         assert_eq!(
             editor.document().blocks(),
-            [Node::text("paragraph", "hello")]
+            [Node::textblock("paragraph", "hello")]
         );
         editor.redo().unwrap();
         assert_eq!(editor.document().blocks().len(), 2);

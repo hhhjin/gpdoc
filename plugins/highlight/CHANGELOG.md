@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-highlight-v0.2.0...gpdoc-plugin-highlight-v0.3.0) - 2026-12-01
+
+### Added
+
+- *(docs)* publish Markdown pages and an llms.txt index
+- *(highlight)* [**breaking**] support per-mark colors by default
+
+### Fixed
+
+- *(release)* remove duplicate Unreleased headings from changelogs
+
+### Other
+
+- *(release)* defer the prepared release
+- *(release)* describe crate changes and dependency updates
+- prepare release
+
 ## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-highlight-v0.1.0...gpdoc-plugin-highlight-v0.2.0) - 2026-11-25
 
 ### Added
@@ -16,7 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Other
 
 - Enable GPUI by default for gpdoc and its plugins
-## Unreleased
 
 ## 0.1.0
 

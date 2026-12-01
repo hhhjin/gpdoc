@@ -83,6 +83,30 @@ pub fn commands() -> Vec<SlashCommand> {
             command: StoredCommand::new(gpdoc_plugin_horizontal_rule::Set),
         },
         SlashCommand {
+            id: "columns-2",
+            label: "2 columns",
+            aliases: &["2col", "columns"],
+            command: StoredCommand::new(gpdoc_plugin_columns::Set::Two),
+        },
+        SlashCommand {
+            id: "columns-3",
+            label: "3 columns",
+            aliases: &["3col", "columns"],
+            command: StoredCommand::new(gpdoc_plugin_columns::Set::Three),
+        },
+        SlashCommand {
+            id: "columns-4",
+            label: "4 columns",
+            aliases: &["4col", "columns"],
+            command: StoredCommand::new(gpdoc_plugin_columns::Set::Four),
+        },
+        SlashCommand {
+            id: "columns-5",
+            label: "5 columns",
+            aliases: &["5col", "columns"],
+            command: StoredCommand::new(gpdoc_plugin_columns::Set::Five),
+        },
+        SlashCommand {
             id: "table",
             label: "Table",
             aliases: &["grid"],

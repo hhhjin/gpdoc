@@ -20,7 +20,7 @@ fn fixture(extra_nodes: Vec<NodeSpec>, marks: Vec<MarkSpec>) -> EditorConfig {
         spec.input_rule(|ctx| {
             let (doc, selection, inserted) = (ctx.document, ctx.selection, ctx.inserted);
             assert_eq!(selection, Selection::caret(inserted.end));
-            if doc.blocks() == [Node::text("p", "!")] {
+            if doc.blocks() == [Node::textblock("p", "!")] {
                 Ok(Some(vec![Edit::SetBlock {
                     before: DocPos(0),
                     kind: "unknown".into(),
@@ -38,7 +38,7 @@ fn config() -> EditorConfig {
     fixture(vec![], vec![])
 }
 fn p(text: &str) -> Node {
-    Node::text("p", text)
+    Node::textblock("p", text)
 }
 fn quote(text: &str) -> Node {
     Node::container("quote", vec![p(text)])

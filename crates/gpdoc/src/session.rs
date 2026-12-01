@@ -4,12 +4,21 @@ use gpdoc_core::{Editor as CoreEditor, Error};
 use gpui::{Context, Window};
 use std::any::Any;
 
+/// Emitted by the editor view when its bound session fails to synchronize.
+#[derive(Debug, Clone)]
+pub struct SessionSyncFailed(pub Error);
+
+impl gpui::EventEmitter<SessionSyncFailed> for EditorView {}
+
 /// The result of reconciling the view's committed edits with a session.
 pub enum SessionUpdate {
     /// Keep the current view, including its input-method composition.
     Keep,
     /// Open the session's current editor in the view.
     Reload,
+    /// The session accepted the local edit. Reload its editor and report a subsequent
+    /// synchronization error, such as a rejected incoming update.
+    ReloadWithError(Error),
 }
 
 /// A document session owns the authoritative editor and its undo and redo history.
@@ -18,7 +27,8 @@ pub enum SessionUpdate {
 pub trait EditSession: Any {
     fn editor(&self) -> &CoreEditor;
 
-    /// If synchronization fails, the view reloads the last accepted editor.
+    /// Return `Err` if the local edit could not be accepted. Once accepted, return a
+    /// `SessionUpdate`, including when subsequent incoming updates fail.
     fn synchronize(&mut self, committed: &CoreEditor) -> Result<SessionUpdate, Error>;
 
     fn undo(&mut self) -> Result<(), Error>;
@@ -58,27 +68,41 @@ impl EditorView {
         if self.is_composing() {
             return Ok(());
         }
-        let result = self.synchronize_session();
+        let result = self.synchronize_session(cx);
         self.notify_change(window, cx);
-        result
+        match result? {
+            SessionUpdate::ReloadWithError(error) => Err(error),
+            _ => Ok(()),
+        }
     }
 
-    pub(crate) fn synchronize_session(&mut self) -> Result<(), Error> {
+    pub(crate) fn synchronize_session(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> Result<SessionUpdate, Error> {
         let Some(session) = &mut self.session else {
-            return Ok(());
+            return Ok(SessionUpdate::Keep);
         };
         if self.buffer.has_preedit() {
-            return Ok(());
+            return Ok(SessionUpdate::Keep);
         }
-        let result = session.synchronize(self.buffer.editor());
-        if !matches!(result, Ok(SessionUpdate::Keep)) {
-            let next = session.editor().fork();
-            self.replace_session_editor(next)?;
+        let update = session.synchronize(self.buffer.editor());
+        if matches!(update, Ok(SessionUpdate::Keep)) {
+            return update;
         }
-        result.map(|_| ())
+        let next = session.editor().fork();
+        if let Err(error) | Ok(SessionUpdate::ReloadWithError(error)) = &update {
+            cx.emit(SessionSyncFailed(error.clone()));
+        }
+        if let Err(error) = self.replace_session_editor(next) {
+            cx.emit(SessionSyncFailed(error.clone()));
+            // A view reload can fail after the session has already accepted the edit.
+            return update.map(|_| SessionUpdate::ReloadWithError(error));
+        }
+        update
     }
 
-    pub(crate) fn view_history(&mut self, redo: bool) -> Result<(), Error> {
+    pub(crate) fn view_history(&mut self, redo: bool, cx: &mut Context<Self>) -> Result<(), Error> {
         if self.session.is_none() {
             return if redo {
                 self.buffer.redo()
@@ -88,10 +112,10 @@ impl EditorView {
         }
         if !redo && self.buffer.has_preedit() {
             self.buffer.cancel_mark();
-            return self.synchronize_session();
+            return self.synchronize_session(cx).map(|_| ());
         }
         self.buffer.unmark()?;
-        self.synchronize_session()?;
+        self.synchronize_session(cx)?;
         let session = self.session.as_deref_mut().expect("bound editing session");
         if redo {
             session.redo()?;

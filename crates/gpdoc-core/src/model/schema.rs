@@ -19,7 +19,7 @@ pub struct AttributeSpec {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub struct NodeSpec {
+pub struct SchemaNodeSpec {
     pub content: String,
     pub marks: Option<String>,
     pub group: String,
@@ -36,7 +36,7 @@ pub struct NodeSpec {
     pub isolating: bool,
     pub linebreak_replacement: bool,
 }
-impl NodeSpec {
+impl SchemaNodeSpec {
     pub fn has_required_attrs(&self) -> bool {
         self.attrs
             .values()
@@ -46,7 +46,7 @@ impl NodeSpec {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
-pub struct MarkSpec {
+pub struct SchemaMarkSpec {
     pub attrs: BTreeMap<String, AttributeSpec>,
     pub inclusive: bool,
     pub excludes: Option<String>,
@@ -54,7 +54,7 @@ pub struct MarkSpec {
     pub spanning: bool,
     pub code: bool,
 }
-impl Default for MarkSpec {
+impl Default for SchemaMarkSpec {
     fn default() -> Self {
         Self {
             attrs: BTreeMap::new(),
@@ -70,16 +70,16 @@ impl Default for MarkSpec {
 #[derive(Debug, Clone, Default)]
 pub struct SchemaSpec {
     /// Registration order determines which matching group member is generated first.
-    pub nodes: Vec<(String, NodeSpec)>,
+    pub nodes: Vec<(String, SchemaNodeSpec)>,
     /// Registration order determines the canonical order of a node's marks.
-    pub marks: Vec<(String, MarkSpec)>,
+    pub marks: Vec<(String, SchemaMarkSpec)>,
     pub top_node: Option<String>,
 }
 
 #[derive(Debug)]
 pub struct NodeType {
     pub name: String,
-    pub spec: NodeSpec,
+    pub spec: SchemaNodeSpec,
     pub content_match: ContentMatch,
     inline_content: bool,
     allowed_marks: Option<HashSet<String>>,
@@ -148,7 +148,7 @@ impl NodeType {
 pub struct MarkType {
     pub name: String,
     pub rank: usize,
-    pub spec: MarkSpec,
+    pub spec: SchemaMarkSpec,
     excluded: HashSet<String>,
 }
 impl MarkType {
@@ -186,10 +186,13 @@ impl Schema {
     pub fn node_types(&self) -> impl Iterator<Item = &NodeType> {
         self.0.nodes.values()
     }
-    pub fn node_spec(&self, name: &str) -> Option<&NodeSpec> {
+    pub fn node_spec(&self, name: &str) -> Option<&SchemaNodeSpec> {
         self.node_type(name).map(|ty| &ty.spec)
     }
-    pub fn mark_spec(&self, name: &str) -> Option<&MarkSpec> {
+    pub fn is_code(&self, name: &str) -> bool {
+        self.node_spec(name).is_some_and(|spec| spec.code)
+    }
+    pub fn mark_spec(&self, name: &str) -> Option<&SchemaMarkSpec> {
         self.mark_type(name).map(|ty| &ty.spec)
     }
 
@@ -499,7 +502,7 @@ impl Schema {
     }
 }
 
-fn gather_marks(types: &[(String, MarkSpec)], names: &str) -> Result<HashSet<String>, Error> {
+fn gather_marks(types: &[(String, SchemaMarkSpec)], names: &str) -> Result<HashSet<String>, Error> {
     let mut result = HashSet::new();
     for name in names.split_whitespace() {
         if types.iter().any(|(registered, _)| registered == name) {

@@ -46,9 +46,9 @@ fn wrapped_content_supports_selection_editing_and_undo() {
 
     let body = "change the width to wrap these words inside the card";
     let initial = vec![
-        Node::text("paragraph", "top"),
-        Node::container("callout", vec![Node::text("paragraph", body)]),
-        Node::text("paragraph", "end"),
+        Node::textblock("paragraph", "top"),
+        Node::container("callout", vec![Node::textblock("paragraph", body)]),
+        Node::textblock("paragraph", "end"),
     ];
     let config = EditorConfig::builder()
         .plugin(paragraph())
@@ -124,7 +124,7 @@ fn wrapped_content_supports_selection_editing_and_undo() {
 #[test]
 fn nested_cells() {
     let mut app = TestAppContext::single();
-    let para = |text| Node::text("paragraph", text);
+    let para = |text| Node::textblock("paragraph", text);
     let card = |body| Node::container("callout", vec![body]);
     let cell = |body| Node::container("tableCell", vec![body]);
     let row = |cells| Node::container("tableRow", cells);
@@ -187,8 +187,8 @@ fn styled_empty_block() {
         &mut app,
         &config,
         DocumentSource::Blocks(vec![
-            Node::container("blockquote", vec![Node::text("paragraph", "")]),
-            Node::container("blockquote", vec![Node::text("paragraph", "😀")]),
+            Node::container("blockquote", vec![Node::textblock("paragraph", "")]),
+            Node::container("blockquote", vec![Node::textblock("paragraph", "😀")]),
         ]),
     );
     let empty = caret(&entity, cx, 0);
@@ -249,9 +249,9 @@ fn optional_search_view_projects_wrapped_matches_through_composition() {
     });
     let body = "a match long enough to span several lines inside this narrow wrapper";
     let blocks = vec![
-        Node::text("paragraph", "top"),
-        Node::container("callout", vec![Node::text("paragraph", body)]),
-        Node::text("paragraph", "end"),
+        Node::textblock("paragraph", "top"),
+        Node::container("callout", vec![Node::textblock("paragraph", body)]),
+        Node::textblock("paragraph", "end"),
     ];
     let set_term = |entity: &Entity<EditorView>, cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
@@ -355,8 +355,8 @@ fn custom_child_layout_uses_allocated_bounds_for_hit_testing_and_composition() {
     let doc = vec![Node::container(
         "callout",
         vec![
-            Node::text("paragraph", "left"),
-            Node::text("paragraph", "right"),
+            Node::textblock("paragraph", "left"),
+            Node::textblock("paragraph", "right"),
             Node::container("spacer", vec![]),
         ],
     )];

@@ -32,6 +32,7 @@ gpdoc-plugin-file-handler.workspace = true
 gpdoc-plugin-floating-menu.workspace = true
 gpdoc-plugin-focus.workspace = true
 gpdoc-plugin-invisible-characters = { workspace = true, default-features = true }
+gpdoc-plugin-columns = { workspace = true, default-features = true }
 gpdoc-plugin-details = { workspace = true, default-features = true }
 gpdoc-plugin-drop-cursor.workspace = true
 gpdoc-plugin-gap-cursor.workspace = true
@@ -59,7 +60,6 @@ gpdoc-plugin-underline = { workspace = true, default-features = true }
 gpdoc-plugin-table = { workspace = true, default-features = true }
 gpdoc-plugin-task-list = { workspace = true, default-features = true }
 gpdoc-plugin-character-count.workspace = true
-gpdoc-plugin-code-block-lowlight.workspace = true
 gpdoc-plugin-collaboration = { workspace = true, default-features = true }
 gpdoc-plugin-collaboration-caret = { workspace = true, default-features = true }
 gpdoc-plugin-find-and-replace = { workspace = true, default-features = true }
@@ -73,7 +73,7 @@ gpdoc-plugin-trailing-node.workspace = true
 gpdoc-plugin-typography.workspace = true
 gpdoc-plugin-unique-id.workspace = true
 gpui_web = { package = "gpui-web-gpui-unofficial", version = "=1.29.1", default-features = false }
-web-sys = { version = "0.3", features = ["Window", "Document", "Element"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlAudioElement"] }
 wasm-bindgen = "0.2"
 console_error_panic_hook = "0.1"
 

@@ -110,6 +110,8 @@ pub struct NodeSpec {
     pub groups: Vec<String>,
     pub attrs: AttrSpecs,
     pub content: ContentSpec,
+    pub code: bool,
+    pub isolating: bool,
 }
 impl NodeSpec {
     /// An ungrouped leaf. Use `.group("block")` for a top-level block.
@@ -128,11 +130,25 @@ impl NodeSpec {
             groups: vec![],
             attrs: AttrSpecs::new(),
             content: ContentSpec::Leaf,
+            code: false,
+            isolating: false,
         }
     }
 
     pub fn group(mut self, group: impl Into<String>) -> Self {
         self.groups.push(group.into());
+        self
+    }
+
+    /// Treat this node's text as code when converting blocks and applying typing rules.
+    pub fn code(mut self, code: bool) -> Self {
+        self.code = code;
+        self
+    }
+
+    /// Preserve this node's boundaries when fitting replacements.
+    pub fn isolating(mut self, isolating: bool) -> Self {
+        self.isolating = isolating;
         self
     }
 
@@ -222,14 +238,14 @@ impl Schema {
         let mut node_types = vec![
             (
                 "doc".to_string(),
-                crate::model::NodeSpec {
+                crate::model::SchemaNodeSpec {
                     content: document_content.into(),
                     ..Default::default()
                 },
             ),
             (
                 "text".to_string(),
-                crate::model::NodeSpec {
+                crate::model::SchemaNodeSpec {
                     inline: true,
                     group: "inline".into(),
                     ..Default::default()
@@ -262,10 +278,12 @@ impl Schema {
             };
             node_types.push((
                 spec.name.clone(),
-                crate::model::NodeSpec {
+                crate::model::SchemaNodeSpec {
                     content,
                     marks,
                     inline,
+                    code: spec.code,
+                    isolating: spec.isolating,
                     linebreak_replacement: matches!(spec.content, ContentSpec::LineBreak),
                     group: groups.join(" "),
                     attrs: attribute_specs(&spec.attrs),
@@ -278,7 +296,7 @@ impl Schema {
             .map(|spec| {
                 (
                     spec.name.clone(),
-                    crate::model::MarkSpec {
+                    crate::model::SchemaMarkSpec {
                         attrs: attribute_specs(&spec.attrs),
                         inclusive: spec.inclusive_end,
                         group: spec.groups.join(" "),

@@ -145,7 +145,7 @@ mod tests {
             .unwrap();
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "Title")],
+            vec![Node::textblock("paragraph", "Title")],
         )
         .unwrap();
 

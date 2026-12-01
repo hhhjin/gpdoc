@@ -515,7 +515,7 @@ impl Grid {
                             let node = Node::new(
                                 &original.kind,
                                 attrs,
-                                Content::Blocks(vec![Node::text("paragraph", "")]),
+                                Content::Blocks(vec![Node::textblock("paragraph", "")]),
                             );
                             grid.slots[row][col] = grid.allocate(node);
                         }

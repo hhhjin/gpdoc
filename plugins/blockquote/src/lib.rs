@@ -3,7 +3,7 @@ use gpdoc_plugin::prelude::{
     Attrs, DocPos, Edit, Error, Fragment, InputRuleContext, NodeSpec, Plugin, Selection,
     unit_command,
 };
-use gpdoc_plugin::selection::{Located, path_at, selected_blocks};
+use gpdoc_plugin::selection::{Located, path_at, selected_siblings};
 
 unit_command!(pub Set, "setBlockquote");
 unit_command!(pub Unset, "unsetBlockquote");
@@ -28,7 +28,7 @@ pub fn blockquote() -> Plugin<Config> {
         p.drag_handle("blockquote", ["paragraph"]);
         p.input_rules().quote_marker().set(wrap_input);
         p.command::<Set>(|editor, _| {
-            let blocks = selected_blocks(editor);
+            let blocks = selected_siblings(editor);
             let (Some(first), Some(last)) = (blocks.first(), blocks.last()) else {
                 return Ok(None);
             };
@@ -42,9 +42,16 @@ pub fn blockquote() -> Plugin<Config> {
             let (from, to) = match editor.selection() {
                 Selection::Node { before } => (before, before),
                 Selection::Gap { at } => (at, at),
-                Selection::Custom { anchor, head, .. }
-                | Selection::NodeRange { anchor, head }
-                | Selection::Text { anchor, head } => (anchor.min(head), anchor.max(head)),
+                Selection::Custom { .. } => {
+                    let blocks = selected_siblings(editor);
+                    let (Some(first), Some(last)) = (blocks.first(), blocks.last()) else {
+                        return Ok(None);
+                    };
+                    (DocPos(first.before), DocPos(last.before))
+                }
+                Selection::NodeRange { anchor, head } | Selection::Text { anchor, head } => {
+                    (anchor.min(head), anchor.max(head))
+                }
             };
             let path = path_at(editor.document().blocks(), from);
             let quote = path
@@ -75,7 +82,7 @@ fn wrap_input(ctx: InputRuleContext<'_>) -> Result<Option<Vec<Edit>>, Error> {
     }
     let doc = ctx.document.root();
     let pos = doc.resolve(head.0)?;
-    if pos.parent().kind == "codeBlock" || pos.depth() == 0 {
+    if ctx.schema.is_code(pos.parent().kind()) || pos.depth() == 0 {
         return Ok(None);
     }
     let start = DocPos(pos.start(pos.depth()));

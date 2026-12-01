@@ -6,7 +6,7 @@ type Field = Label & (
   | { kind: "select"; choices: Choice[]; boolean?: boolean }
 );
 
-export type CommandArgs = Record<string, boolean | number | string>;
+type CommandArgs = Record<string, boolean | number | string>;
 
 type Action = {
   id: string;
@@ -102,10 +102,8 @@ export const pluginExamples = {
   "horizontal-rule": example("Next section", "Insert a divider at the caret.", action("setHorizontalRule", "Divider")),
   "hard-break": withSelection(example("FirstSecond", "Place the caret between First and Second, then insert a line break without creating a paragraph.",
     action("setHardBreak", "Line break")), 6),
-  "code-block": example(code, "Turn the current text block into code and keep editing it.",
+  "code-block": example(code, "Choose Rust to highlight the code, then edit it.",
     action("setCodeBlock", "Code block", language), action("setParagraph", "Paragraph")),
-  "code-block-lowlight": example(code, "Choose Rust or Plain text to compare syntax coloring, then edit the code.",
-    action("setCodeBlock", "Highlight code", language), action("setParagraph", "Paragraph")),
   details: example("The full changelog is ready.", "Wrap the current block and click the disclosure arrow to show or hide its content.",
     action("wrapDetails", "Disclosure", input("summary", "Summary", "Release details")), action("unsetDetails", "Unwrap")),
   table: example("", "Insert a table, then click any cell to type.",
@@ -144,7 +142,3 @@ export const pluginExamples = {
   collaboration: example("Release notes", "Type in either editor to see the change in both."),
   "collaboration-caret": example("Release notes", "Move the caret in either editor to see it in the other. Edits sync as you type."),
 } satisfies Record<string, Example>;
-
-export function pluginExample(id: string): Example | undefined {
-  return Object.entries(pluginExamples).find(([key]) => key === id)?.[1];
-}

@@ -9,9 +9,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     editor.insert_text("Hello")?;
     assert_eq!(
         editor.document().blocks(),
-        [Node::text("paragraph", "Hello")]
+        [Node::textblock("paragraph", "Hello")]
     );
     editor.undo()?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "")]);
+    assert_eq!(
+        editor.document().blocks(),
+        [Node::textblock("paragraph", "")]
+    );
     Ok(())
 }

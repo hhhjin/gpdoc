@@ -114,6 +114,7 @@ pub(crate) fn supports_node_view(schema: &gpdoc_core::Schema, kind: &str) -> Res
 pub(crate) fn prepaint_controls(
     view: &Entity<EditorView>,
     layout: &TextLayout,
+    clip: gpui::Bounds<gpui::Pixels>,
     window: &mut Window,
     cx: &mut App,
 ) -> Vec<AnyElement> {
@@ -122,7 +123,6 @@ pub(crate) fn prepaint_controls(
         return Vec::new();
     }
     let editor = editor_view.editor();
-    let clip = window.content_mask().bounds;
     let visible: Vec<_> = editor
         .document()
         .iter_nodes()

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-collaboration-caret-v0.2.0...gpdoc-plugin-collaboration-caret-v0.3.0) - 2026-12-01
+
+### Added
+
+- *(docs)* publish Markdown pages and an llms.txt index
+
+### Fixed
+
+- *(release)* remove duplicate Unreleased headings from changelogs
+
+### Other
+
+- *(core)* [**breaking**] rename the plain text block constructor
+- *(release)* defer the prepared release
+- *(release)* describe crate changes and dependency updates
+- prepare release
+- *(collaboration)* [**breaking**] use y-octo for document and caret synchronization
+
 ## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-collaboration-caret-v0.1.0...gpdoc-plugin-collaboration-caret-v0.2.0) - 2026-11-25
 
 ### Added
@@ -16,7 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Other
 
 - Enable GPUI by default for gpdoc and its plugins
-## Unreleased
 
 ## 0.1.0
 

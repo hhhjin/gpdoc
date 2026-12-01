@@ -75,7 +75,7 @@ Put the glyph inside `task.checkbox` so clicking it toggles the task.
 ```rust
 use gpdoc::{Editor, Node, Value};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "")])?;
 editor.insert_text("[x] ")?;
 editor.insert_text("Write the release notes")?;
 

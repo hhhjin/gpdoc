@@ -40,7 +40,10 @@ fn main() {
                 |window, cx| {
                     let view = config
                         .open(
-                            DocumentSource::Blocks(vec![Node::text("paragraph", "Sample text")]),
+                            DocumentSource::Blocks(vec![Node::textblock(
+                                "paragraph",
+                                "Sample text",
+                            )]),
                             cx,
                         )
                         .unwrap();
@@ -92,7 +95,7 @@ fn main() {
         let latin = "sample text ".repeat(9);
         let hebrew = "אבגד";
         let rule = Node::leaf("horizontalRule", Default::default());
-        let first = Node::text("paragraph", &latin);
+        let first = Node::textblock("paragraph", &latin);
         let last_start = DocPos(rule.size() + first.size() + 1);
         let last_end = DocPos(last_start.0 + hebrew.encode_utf16().count());
         let bounds = Bounds::centered(None, size(px(280.), px(400.)), cx);
@@ -109,7 +112,7 @@ fn main() {
                             DocumentSource::Blocks(vec![
                                 rule.clone(),
                                 first,
-                                Node::text("paragraph", hebrew),
+                                Node::textblock("paragraph", hebrew),
                                 rule.clone(),
                             ]),
                             cx,
@@ -248,7 +251,7 @@ fn main() {
         assert_eq!(end_x(cx, rich), initial_x);
         assert_eq!(
             rich.read(cx).unwrap().editor().document().blocks(),
-            &[Node::text("paragraph", "Sample text")]
+            &[Node::textblock("paragraph", "Sample text")]
         );
 
         assert!(!press(cx, plain, "cmd-b"));
@@ -260,14 +263,14 @@ fn main() {
                 editor.replace_text_in_range(None, "한", window, cx);
                 assert_eq!(
                     editor.editor().document().blocks(),
-                    [Node::text("paragraph", "한")]
+                    [Node::textblock("paragraph", "한")]
                 );
             })
             .unwrap();
         assert!(press(cx, plain, "cmd-z"));
         assert_eq!(
             plain.read(cx).unwrap().editor().document().blocks(),
-            [Node::text("paragraph", "")]
+            [Node::textblock("paragraph", "")]
         );
         rich.update(cx, |view, window, cx| {
             assert!(matches!(
@@ -294,7 +297,7 @@ fn main() {
         rich.update(cx, |view, window, _| {
             assert_eq!(
                 view.editor().document().blocks()[1],
-                Node::text("paragraph", "한")
+                Node::textblock("paragraph", "한")
             );
             window.remove_window();
         })

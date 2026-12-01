@@ -1,5 +1,5 @@
 //! default children are inserted when several node types would fit.
-use crate::model::{Error, Fragment, NodeSpec, Schema};
+use crate::model::{Error, Fragment, Schema, SchemaNodeSpec};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ struct State {
 impl ContentMatch {
     pub(super) fn parse(
         expression: &str,
-        types: &[(String, NodeSpec)],
+        types: &[(String, SchemaNodeSpec)],
         schema_id: Arc<()>,
     ) -> Result<Self, Error> {
         let mut parser = Parser::new(expression, types);
@@ -234,7 +234,7 @@ struct Parser<'a> {
     expression: &'a str,
     tokens: Vec<&'a str>,
     cursor: usize,
-    types: &'a [(String, NodeSpec)],
+    types: &'a [(String, SchemaNodeSpec)],
     inline: Option<bool>,
 }
 
@@ -243,7 +243,7 @@ fn word(c: char) -> bool {
 }
 
 impl<'a> Parser<'a> {
-    fn new(expression: &'a str, types: &'a [(String, NodeSpec)]) -> Self {
+    fn new(expression: &'a str, types: &'a [(String, SchemaNodeSpec)]) -> Self {
         let mut tokens = Vec::new();
         let mut chars = expression.char_indices().peekable();
         while let Some((start, c)) = chars.next() {

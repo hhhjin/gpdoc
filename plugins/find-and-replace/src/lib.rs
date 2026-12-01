@@ -344,8 +344,8 @@ mod tests {
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
             vec![
-                Node::text("paragraph", "😀 Wor"),
-                Node::text("paragraph", "ld!"),
+                Node::textblock("paragraph", "😀 Wor"),
+                Node::textblock("paragraph", "ld!"),
             ],
         )
         .unwrap();
@@ -356,7 +356,7 @@ mod tests {
         editor.run(Replace).unwrap();
         assert_eq!(
             editor.document().blocks(),
-            [Node::text("paragraph", "😀 Moon!")]
+            [Node::textblock("paragraph", "😀 Moon!")]
         );
         editor.undo().unwrap();
         assert_eq!(results(&editor).ranges, [DocPos(4)..DocPos(11)]);
@@ -370,7 +370,7 @@ mod tests {
             .build()?;
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "apple apple")],
+            vec![Node::textblock("paragraph", "apple apple")],
         )?;
         let before = editor.document().to_json().unwrap();
         editor.insert_text("🍏 ")?;
@@ -401,7 +401,7 @@ mod tests {
             .unwrap();
         let mut left = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "😀a A")],
+            vec![Node::textblock("paragraph", "😀a A")],
         )
         .unwrap();
         let right =
@@ -427,7 +427,10 @@ mod tests {
         assert_eq!(results(&left).current, Some(1));
         assert!(results(&right).ranges.is_empty());
         left.run(ReplaceAll).unwrap();
-        assert_eq!(left.document().blocks(), [Node::text("paragraph", "😀 ")]);
+        assert_eq!(
+            left.document().blocks(),
+            [Node::textblock("paragraph", "😀 ")]
+        );
         left.undo().unwrap();
         assert_eq!(results(&left).ranges.len(), 2);
     }

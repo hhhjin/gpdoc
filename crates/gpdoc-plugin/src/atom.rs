@@ -31,7 +31,7 @@ pub fn insert_atom(
             .node_type(&at.parent().kind)
             .is_some_and(|ty| ty.is_textblock());
         if is_textblock && at.parent_offset == 0 {
-            if from == to && at.parent().child_count() == 0 && at.parent().kind != "codeBlock" {
+            if from == to && at.parent().child_count() == 0 && !schema.is_code(at.parent().kind()) {
                 from = at.before(at.depth())?;
                 to = at.after(at.depth())?;
             } else if at.parent().child_count() > 0 {
@@ -96,7 +96,8 @@ fn input_rule(
         let doc = ctx.document.root();
         let schema = ctx.schema;
         let pos = doc.resolve(head.0)?;
-        if pos.parent().kind == "codeBlock" || pos.marks(schema).iter().any(|m| m.kind == "code") {
+        if schema.is_code(pos.parent().kind()) || pos.marks(schema).iter().any(|m| m.kind == "code")
+        {
             return Ok(None);
         }
         let text = pos
@@ -161,7 +162,7 @@ pub fn atom_paste_rule(
         let doc = ctx.document.root();
         for (span, run) in ctx.document.text_runs_in(ctx.inserted.clone()) {
             let pos = doc.resolve(span.start.0)?;
-            if pos.parent().kind == "codeBlock" || run.marks.iter().any(|m| m.kind == "code") {
+            if schema.is_code(pos.parent().kind()) || run.marks.iter().any(|m| m.kind == "code") {
                 continue;
             }
             for captures in regex.captures_iter(run.text) {

@@ -42,7 +42,7 @@ fn declare_callout(p: &mut PluginSpec) {
         };
         let (before, block) = doc.text_at(head)?;
         if block.kind != "paragraph"
-            || *block != Node::text("paragraph", "! ")
+            || *block != Node::textblock("paragraph", "! ")
             || inserted != (DocPos(before.0 + 2)..DocPos(before.0 + 3))
         {
             return Ok(None);
@@ -69,7 +69,7 @@ fn command_and_typed_marker_build_the_same_custom_node() {
         .build()
         .unwrap();
     let mut command =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "")])
             .unwrap();
     assert!(matches!(
         command.run(WrapCallout).unwrap(),
@@ -77,22 +77,25 @@ fn command_and_typed_marker_build_the_same_custom_node() {
     ));
 
     let mut typing =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "!")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "!")])
             .unwrap();
     let old_selection = Selection::caret(DocPos(2));
     typing.select(old_selection).unwrap();
     typing.insert_text(" ").unwrap();
-    let callout = Node::container("callout", vec![Node::text("paragraph", "")]);
+    let callout = Node::container("callout", vec![Node::textblock("paragraph", "")]);
     assert_eq!(typing.document(), command.document());
     assert_eq!(typing.document().blocks(), std::slice::from_ref(&callout));
     assert_eq!(typing.selection(), Selection::caret(DocPos(2)));
     typing.undo().unwrap();
-    assert_eq!(typing.document().blocks(), &[Node::text("paragraph", "!")]);
+    assert_eq!(
+        typing.document().blocks(),
+        &[Node::textblock("paragraph", "!")]
+    );
     assert_eq!(typing.selection(), old_selection);
 
     let mut plain = gpdoc_plugin::core::Editor::from_document(
         &EditorConfig::builder().plugin(paragraph()).build().unwrap(),
-        vec![Node::text("paragraph", "")],
+        vec![Node::textblock("paragraph", "")],
     )
     .unwrap();
     let mut invalid = plain.transaction();
@@ -101,7 +104,10 @@ fn command_and_typed_marker_build_the_same_custom_node() {
         nodes: vec![callout],
     });
     assert!(plain.apply(invalid).is_err());
-    assert_eq!(plain.document().blocks(), &[Node::text("paragraph", "")]);
+    assert_eq!(
+        plain.document().blocks(),
+        &[Node::textblock("paragraph", "")]
+    );
     assert_eq!(plain.revision(), 0);
 }
 
@@ -126,16 +132,21 @@ fn later_plugin_wins_between_equal_priority_input_rules() {
             .plugin(rule_plugin(second))
             .build()
             .unwrap();
-        let mut editor =
-            gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
-                .unwrap();
+        let mut editor = gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "")],
+        )
+        .unwrap();
         editor.insert_text("x").unwrap();
         assert_eq!(
             editor.document().blocks(),
-            &[Node::text("paragraph", second)]
+            &[Node::textblock("paragraph", second)]
         );
         editor.undo().unwrap();
-        assert_eq!(editor.document().blocks(), &[Node::text("paragraph", "")]);
+        assert_eq!(
+            editor.document().blocks(),
+            &[Node::textblock("paragraph", "")]
+        );
     }
 }
 
@@ -173,7 +184,7 @@ fn deleting_the_only_text_among_dividers_keeps_the_insertion_point_editable() {
     let divider = Node::leaf("divider", Attrs::new());
     let original = vec![
         divider.clone(),
-        Node::text("paragraph", "text"),
+        Node::textblock("paragraph", "text"),
         divider.clone(),
     ];
     let mut editor = gpdoc_plugin::core::Editor::from_document(&config, original.clone()).unwrap();
@@ -182,11 +193,14 @@ fn deleting_the_only_text_among_dividers_keeps_the_insertion_point_editable() {
     editor.delete_selection().unwrap();
     assert_eq!(
         editor.document().blocks(),
-        &[divider.clone(), Node::text("paragraph", ""), divider]
+        &[divider.clone(), Node::textblock("paragraph", ""), divider]
     );
     assert_eq!(editor.selection(), Selection::caret(DocPos(2)));
     editor.insert_text("x").unwrap();
-    assert_eq!(editor.document().blocks()[1], Node::text("paragraph", "x"));
+    assert_eq!(
+        editor.document().blocks()[1],
+        Node::textblock("paragraph", "x")
+    );
     editor.undo().unwrap();
     editor.undo().unwrap();
     assert_eq!(editor.document().blocks(), original);
@@ -213,9 +227,11 @@ fn preset_can_bind_a_later_command_without_installing_unrelated_plugins() {
     assert!(config.schema().node_spec("callout").is_some());
     assert!(config.schema().mark_spec("italic").is_none());
     assert!(config.shortcuts(&Shortcut::primary("i")).next().is_none());
-    let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "Title")])
-            .unwrap();
+    let mut editor = gpdoc_plugin::core::Editor::from_document(
+        &config,
+        vec![Node::textblock("paragraph", "Title")],
+    )
+    .unwrap();
     let command = config.shortcuts(&Shortcut::primary("2")).next().unwrap();
     editor.run_stored(command).unwrap();
     assert_eq!(editor.document().blocks()[0].kind, "heading");
@@ -223,7 +239,7 @@ fn preset_can_bind_a_later_command_without_installing_unrelated_plugins() {
     editor.undo().unwrap();
     assert_eq!(
         editor.document().blocks(),
-        &[Node::text("paragraph", "Title")]
+        &[Node::textblock("paragraph", "Title")]
     );
 }
 
@@ -395,12 +411,12 @@ fn keymaps_and_input_rules_respect_priority_before_installation_order() {
         ["setHeading", "toggleBold"]
     );
     let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "")])
             .unwrap();
     editor.insert_text("x").unwrap();
     assert_eq!(
         editor.document().blocks(),
-        &[Node::text("paragraph", "first")]
+        &[Node::textblock("paragraph", "first")]
     );
 }
 
@@ -419,11 +435,11 @@ fn document_expression_controls_open_and_replacing_a_required_root_child() {
         .plugin(article())
         .build()
         .unwrap();
-    let paragraph = Node::text("paragraph", "body");
+    let paragraph = Node::textblock("paragraph", "body");
     assert!(gpdoc_plugin::core::Editor::from_document(&config, vec![paragraph.clone()]).is_err());
     let mut editor = gpdoc_plugin::core::Editor::from_document(
         &config,
-        vec![Node::text("heading", "title"), paragraph.clone()],
+        vec![Node::textblock("heading", "title"), paragraph.clone()],
     )
     .unwrap();
     let original = editor.document().clone();
@@ -472,7 +488,7 @@ fn chains_share_the_pending_selection_and_abort_without_losing_redo() {
             }))
             .build()
             .unwrap(),
-        vec![Node::text("paragraph", "한😀")],
+        vec![Node::textblock("paragraph", "한😀")],
     )
     .unwrap();
     assert!(editor.can(gpdoc_plugin_bold::Set).unwrap());
@@ -545,7 +561,7 @@ fn nested_command_chains_replay_typing_marks_at_the_correct_step() {
             .plugin(typing)
             .build()
             .unwrap(),
-        vec![Node::text("paragraph", "")],
+        vec![Node::textblock("paragraph", "")],
     )
     .unwrap();
     editor.run(TypeBold).unwrap();
@@ -556,7 +572,10 @@ fn nested_command_chains_replay_typing_marks_at_the_correct_step() {
         .unwrap();
     assert_eq!(run.marks[0].kind, "bold");
     editor.undo().unwrap();
-    assert_eq!(editor.document().blocks(), &[Node::text("paragraph", "")]);
+    assert_eq!(
+        editor.document().blocks(),
+        &[Node::textblock("paragraph", "")]
+    );
 }
 
 #[test]
@@ -567,7 +586,7 @@ fn a_typing_mark_change_invalidates_older_input_without_adding_an_undo_entry() {
             .plugin(bold())
             .build()
             .unwrap(),
-        vec![Node::text("paragraph", "")],
+        vec![Node::textblock("paragraph", "")],
     )
     .unwrap();
     let mut pending = editor.begin_text_input();
@@ -618,7 +637,7 @@ fn global_attributes_compose_across_independent_plugins() {
         .build()
         .unwrap();
     let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "x")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "x")])
             .unwrap();
     assert!(editor.schema().node_spec("heading").is_none());
     assert_eq!(editor.document().blocks()[0].attrs["tags"], Value::Null);
@@ -694,7 +713,7 @@ fn a_host_provides_its_own_mark_commands_and_keymap() {
         .unwrap();
     let mut editor = gpdoc_plugin::core::Editor::from_document(
         &config,
-        vec![Node::text("paragraph", "**hello**")],
+        vec![Node::textblock("paragraph", "**hello**")],
     )
     .unwrap();
     assert!(!editor.can(ToggleEmphasis).unwrap());
@@ -710,7 +729,7 @@ fn a_host_provides_its_own_mark_commands_and_keymap() {
     editor.undo().unwrap();
     assert_eq!(
         editor.document().blocks(),
-        [Node::text("paragraph", "**hello**")]
+        [Node::textblock("paragraph", "**hello**")]
     );
 }
 
@@ -775,9 +794,11 @@ fn a_third_party_mark_owns_its_markdown_syntax_in_every_entry_point() {
     let simple = open(&config, "==중요==").unwrap();
     assert_eq!(to_markdown(&simple.value).unwrap().value.trim(), "==중요==");
 
-    let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "old")])
-            .unwrap();
+    let mut editor = gpdoc_plugin::core::Editor::from_document(
+        &config,
+        vec![Node::textblock("paragraph", "old")],
+    )
+    .unwrap();
     editor
         .run(gpdoc_plugin_markdown::Set {
             markdown: source.into(),
@@ -799,7 +820,7 @@ fn a_custom_block_can_parse_and_render_its_own_fence() {
             |body| {
                 Ok(Node::container(
                     "callout",
-                    vec![Node::text("paragraph", body)],
+                    vec![Node::textblock("paragraph", body)],
                 ))
             },
             |node| node.text_content(),
@@ -853,7 +874,7 @@ fn insert_table_limits_dimensions_before_editing() {
         .build()
         .unwrap();
     let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "")])
             .unwrap();
     let too_large = gpdoc_plugin_table::Insert {
         rows: std::num::NonZeroUsize::new(100_001).unwrap(),
@@ -1034,5 +1055,313 @@ fn replacing_and_reenabling_hooks_preserves_their_position_among_private_hooks()
         events.lock().unwrap().clear();
         editor.insert_text("x").unwrap();
         assert_eq!(*events.lock().unwrap(), expected);
+    }
+}
+
+#[test]
+fn can_plans_a_command_that_commit_hooks_can_reject() {
+    unit_command!(Insert, "insert");
+    let rules = Plugin::<()>::new("rules", |p| {
+        p.command::<Insert>(|ctx, _| {
+            Ok(Some(ctx.one_step(Edit::ReplaceText {
+                range: ctx.selection().bounds(ctx.document()),
+                text: "a".into(),
+            })))
+        });
+        p.append_edits(|change| {
+            Ok(if change.document.root().text_content() == "a" {
+                vec![Edit::ReplaceText {
+                    range: DocPos(2)..DocPos(2),
+                    text: "b".into(),
+                }]
+            } else {
+                vec![]
+            })
+        });
+        p.filter_transaction(|change| {
+            let text = change.document.root().text_content();
+            assert_ne!(text, "a", "availability checks must not invoke filters");
+            Ok(text != "ab")
+        });
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(rules)
+        .build()
+        .unwrap();
+    let mut editor = Editor::from_config(&config).unwrap();
+    let stored = StoredCommand::new(Insert);
+    assert!(editor.can(Insert).unwrap());
+    assert!(editor.can_stored(&stored).unwrap());
+    for result in [
+        editor.run(Insert),
+        editor.run_stored(&stored),
+        editor.chain().command(Insert).run(),
+    ] {
+        assert!(matches!(result, Ok(CommandOutcome::Rejected)));
+    }
+    assert_eq!(editor.revision(), 0);
+    assert!(editor.document().root().text_content().is_empty());
+    assert!(matches!(editor.undo(), Err(Error::NoHistory)));
+}
+
+#[test]
+fn column_selection_formats_only_the_selected_paragraphs() {
+    use gpdoc_plugin_table::{cell_selection, table};
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(heading())
+        .plugin(table())
+        .plugin(gpdoc_plugin_blockquote::blockquote())
+        .plugin(gpdoc_plugin_text_align::text_align([
+            "paragraph",
+            "heading",
+        ]))
+        .build()
+        .unwrap();
+    let row = |labels: [&str; 2]| {
+        Node::container(
+            "tableRow",
+            labels
+                .into_iter()
+                .map(|text| Node::container("tableCell", vec![Node::textblock("paragraph", text)]))
+                .collect(),
+        )
+    };
+    let mut editor = Editor::from_document(
+        &config,
+        vec![Node::container(
+            "table",
+            vec![row(["A", "B"]), row(["C", "D"])],
+        )],
+    )
+    .unwrap();
+    let cells: Vec<_> = editor
+        .document()
+        .iter_blocks()
+        .filter(|(_, n)| n.kind() == "tableCell")
+        .map(|(p, _)| p)
+        .collect();
+    editor.select(cell_selection(cells[2], cells[2])).unwrap();
+    editor
+        .run(gpdoc_plugin_text_align::Set("right".into()))
+        .unwrap();
+    editor.select(cell_selection(cells[0], cells[0])).unwrap();
+    editor
+        .run(gpdoc_plugin_text_align::Set("left".into()))
+        .unwrap();
+    editor.select(cell_selection(cells[2], cells[0])).unwrap();
+    assert_eq!(editor.selection().ranges(editor.document()).len(), 2);
+    assert!(!editor.can(gpdoc_plugin_blockquote::Set).unwrap());
+    editor.run(SetHeading(Level::H2)).unwrap();
+    let blocks: Vec<_> = editor
+        .document()
+        .iter_blocks()
+        .filter(|(_, n)| n.inline_content())
+        .map(|(_, n)| (n.kind(), n.attrs["textAlign"].as_str()))
+        .collect();
+    assert_eq!(
+        blocks,
+        [
+            ("heading", Some("left")),
+            ("paragraph", None),
+            ("heading", Some("right")),
+            ("paragraph", None)
+        ]
+    );
+    editor
+        .run(gpdoc_plugin_text_align::Set("right".into()))
+        .unwrap();
+    editor
+        .run(gpdoc_plugin_text_align::Toggle("right".into()))
+        .unwrap();
+    assert!(
+        editor
+            .document()
+            .iter_blocks()
+            .filter(|(_, n)| n.inline_content())
+            .all(|(_, n)| n.attrs["textAlign"].is_null())
+    );
+    editor.select(cell_selection(cells[0], cells[0])).unwrap();
+    assert!(matches!(
+        editor.run(gpdoc_plugin_blockquote::Set),
+        Ok(CommandOutcome::Applied(_))
+    ));
+    let cell = editor.document().node_at(cells[0]).unwrap();
+    assert_eq!(cell.child(0).kind(), "blockquote");
+    assert_eq!(cell.child(0).child(0).kind(), "heading");
+}
+
+#[test]
+fn custom_code_blocks_round_trip_line_breaks_using_their_schema() {
+    unit_command!(SetSource, "setSource");
+    let source = Plugin::<()>::new("source", |p| {
+        p.node(
+            NodeSpec::block("source")
+                .group("block")
+                .content("text*")
+                .code(true)
+                .isolating(true),
+        );
+        p.command::<SetSource>(|ctx, _| {
+            gpdoc_plugin::textblock::set_node("source", Attrs::new())(ctx, Attrs::new())
+        });
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(source)
+        .plugin(gpdoc_plugin_hard_break::hard_break())
+        .build()
+        .unwrap();
+    assert!(config.schema().is_isolating("source"));
+    let initial = Node::new(
+        "paragraph",
+        Attrs::new(),
+        Content::Inline(vec![
+            TextRun {
+                text: "😀".into(),
+                marks: vec![],
+            }
+            .into(),
+            Node::leaf("hardBreak", Attrs::new()),
+            TextRun {
+                text: "z".into(),
+                marks: vec![],
+            }
+            .into(),
+        ]),
+    );
+    let mut editor = Editor::from_document(&config, vec![initial.clone()]).unwrap();
+    editor.run(SetSource).unwrap();
+    assert_eq!(
+        editor.document().blocks(),
+        &[Node::textblock("source", "😀\nz")]
+    );
+    editor.run(gpdoc_plugin_paragraph::Set).unwrap();
+    assert_eq!(editor.document().blocks(), &[initial]);
+}
+
+#[test]
+fn checking_availability_leaves_id_generation_until_commit() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let allocations = Arc::new(AtomicUsize::new(0));
+    let ids = gpdoc_plugin_unique_id::unique_id_with(["heading"], "id", {
+        let allocations = allocations.clone();
+        move |_, _| allocations.fetch_add(1, Ordering::SeqCst).to_string()
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(heading())
+        .plugin(ids)
+        .build()
+        .unwrap();
+    let mut editor = Editor::from_config(&config).unwrap();
+    let cmd = StoredCommand::new(SetHeading(Level::H2));
+    assert!(editor.can(SetHeading(Level::H2)).unwrap());
+    assert!(editor.can_stored(&cmd).unwrap());
+    assert_eq!(allocations.load(Ordering::SeqCst), 0);
+    editor.run_stored(&cmd).unwrap();
+    assert_eq!(editor.document().blocks()[0].attrs["id"], "0");
+    assert_eq!(allocations.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn toggling_a_quote_or_list_twice_restores_selected_cell_contents() {
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(gpdoc_plugin_table::table())
+        .plugin(gpdoc_plugin_blockquote::blockquote())
+        .plugin(gpdoc_plugin_list_item::list_item())
+        .plugin(gpdoc_plugin_bullet_list::bullet_list())
+        .build()
+        .unwrap();
+    for count in [1, 2] {
+        let paragraphs = ["A", "B"]
+            .into_iter()
+            .take(count)
+            .map(|s| Node::textblock("paragraph", s))
+            .collect();
+        let table = Node::container(
+            "table",
+            vec![Node::container(
+                "tableRow",
+                vec![Node::container("tableCell", paragraphs)],
+            )],
+        );
+        let mut editor = Editor::from_document(&config, vec![table]).unwrap();
+        let initial = editor.document().root().to_json();
+        let cell = editor
+            .document()
+            .iter_blocks()
+            .find(|(_, n)| n.kind() == "tableCell")
+            .unwrap()
+            .0;
+        let selection = gpdoc_plugin_table::cell_selection(cell, cell);
+        editor.select(selection).unwrap();
+        for (wrapper, toggle) in [
+            (
+                "blockquote",
+                StoredCommand::new(gpdoc_plugin_blockquote::Toggle),
+            ),
+            (
+                "bulletList",
+                StoredCommand::new(gpdoc_plugin_bullet_list::Toggle),
+            ),
+        ] {
+            assert!(matches!(
+                editor.run_stored(&toggle),
+                Ok(CommandOutcome::Applied(_))
+            ));
+            assert_eq!(
+                editor.document().node_at(cell).unwrap().child(0).kind(),
+                wrapper
+            );
+            assert!(matches!(
+                editor.run_stored(&toggle),
+                Ok(CommandOutcome::Applied(_))
+            ));
+            assert_eq!(editor.document().root().to_json(), initial);
+            assert_eq!(editor.selection(), selection);
+        }
+    }
+}
+
+#[test]
+fn custom_code_block_preserves_schema_permitted_inline_children() {
+    unit_command!(SetSnippet, "setSnippet");
+    let snippet = Plugin::<()>::new("snippet", |p| {
+        p.node(NodeSpec::inline("placeholder"));
+        p.node(
+            NodeSpec::block("snippet")
+                .group("block")
+                .code(true)
+                .content("text* placeholder (text | hardBreak)*"),
+        );
+        p.command::<SetSnippet>(|ctx, _| {
+            gpdoc_plugin::textblock::set_node("snippet", Attrs::new())(ctx, Attrs::new())
+        });
+    });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(snippet)
+        .plugin(gpdoc_plugin_hard_break::hard_break())
+        .build()
+        .unwrap();
+    let children = vec![
+        Node::leaf("placeholder", Attrs::new()),
+        Node::leaf("hardBreak", Attrs::new()),
+    ];
+    let initial = Node::new("paragraph", Attrs::new(), Content::Inline(children.clone()));
+    let expected = Node::new("snippet", Attrs::new(), Content::Inline(children));
+    let mut editor = Editor::from_document(&config, vec![initial]).unwrap();
+    for _ in 0..2 {
+        assert!(matches!(
+            editor.run(SetSnippet),
+            Ok(CommandOutcome::Applied(_))
+        ));
+        assert_eq!(editor.document().blocks(), std::slice::from_ref(&expected));
     }
 }

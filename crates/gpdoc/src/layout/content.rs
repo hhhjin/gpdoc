@@ -1,7 +1,9 @@
 //! GPUI block wrappers and their shared document-coordinate geometry.
 mod geometry;
+mod preview;
 use super::*;
 pub(crate) use geometry::TextLayout;
+pub use preview::BlockPreview;
 
 use super::super::{
     buffer::InputBuffer,
@@ -10,6 +12,7 @@ use super::super::{
 use gpdoc_core::{DocPos, Node};
 use gpui::{AnyElement, ContentMask, div};
 
+#[derive(Clone)]
 struct Wrapper {
     slot: Slot,
     end: usize,
@@ -18,6 +21,7 @@ struct Wrapper {
     layout: Option<ChildRenderer>,
 }
 
+#[derive(Clone)]
 enum Part {
     Text(TextSpan),
     View(Wrapper, Vec<Part>),
@@ -148,9 +152,30 @@ pub(in super::super) struct ChildBounds {
 
 #[derive(Default)]
 struct Frame {
+    preview_anchor: Option<(DocPos, Option<LayoutId>)>,
     content: Vec<MeasuredContent>,
     children: Vec<ChildBounds>,
     document: Option<TextLayout>,
+}
+
+impl Frame {
+    fn take_layout(&mut self, bounds: Bounds<Pixels>) -> TextLayout {
+        let mut sections: Vec<_> = std::mem::take(&mut self.content)
+            .into_iter()
+            .filter_map(|content| match content {
+                MeasuredContent::Text(section) => Some(section),
+                MeasuredContent::Layout(_) => None,
+            })
+            .collect();
+        sections.sort_by_key(|s| s.rows[0].start);
+        let mut children = std::mem::take(&mut self.children);
+        children.sort_unstable_by_key(|child| child.slot.before);
+        TextLayout {
+            bounds,
+            sections,
+            children,
+        }
+    }
 }
 
 // In prepaint order. A child layout contributes its own visible edge before
@@ -210,6 +235,14 @@ impl Element for TextFragment {
             span: self.span.clone(),
             source: self.source.clone(),
             typography: Typography {
+                syntax_palette: match window.appearance() {
+                    gpui::WindowAppearance::Light | gpui::WindowAppearance::VibrantLight => {
+                        SyntaxPalette::Light
+                    }
+                    gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark => {
+                        SyntaxPalette::Dark
+                    }
+                },
                 images: self.images.clone(),
                 font_size: text_style.font_size.to_pixels(window.rem_size()),
                 style: text_style,
@@ -275,8 +308,8 @@ impl Element for TextFragment {
             return;
         }
         let frame = self.frame.borrow();
-        let document = frame.document.as_ref().unwrap();
-        if document.sections.len() == 1 && section.bounds == document.bounds {
+        let document = frame.document.as_ref();
+        if document.is_some_and(|doc| doc.sections.len() == 1 && section.bounds == doc.bounds) {
             paint_section(&self.view, section, document, window, cx);
             return;
         }
@@ -532,7 +565,14 @@ impl Element for MeasuredChild {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, ()) {
-        (self.element.request_layout(window, cx), ())
+        let id = self.element.request_layout(window, cx);
+        if let Measurement::Block(slot) = &self.measurement
+            && let Some((before, anchor)) = &mut self.frame.borrow_mut().preview_anchor
+            && *before == slot.before
+        {
+            *anchor = Some(id);
+        }
+        (id, ())
     }
     fn prepaint(
         &mut self,
@@ -641,26 +681,17 @@ impl Element for TextElement {
         // An editor embedded in a cached host must invalidate that host when it changes.
         window.set_view_id(self.view.entity_id());
         surface.root.prepaint(window, cx);
-        let mut sections: Vec<_> = std::mem::take(&mut surface.frame.borrow_mut().content)
-            .into_iter()
-            .filter_map(|content| match content {
-                MeasuredContent::Text(section) => Some(section),
-                MeasuredContent::Layout(_) => None,
-            })
-            .collect();
-        sections.sort_by_key(|s| s.rows[0].start);
-        let mut children = std::mem::take(&mut surface.frame.borrow_mut().children);
-        children.sort_unstable_by_key(|child| child.slot.before);
-        let layout = TextLayout {
-            bounds,
-            sections,
-            children,
-        };
+        let layout = surface.frame.borrow_mut().take_layout(bounds);
         self.view.update(cx, |view, cx| {
             view.refresh_drop_indicator(&layout, window, cx)
         });
-        let mut controls =
-            super::super::node_view::prepaint_controls(&self.view, &layout, window, cx);
+        let mut controls = super::super::node_view::prepaint_controls(
+            &self.view,
+            &layout,
+            window.content_mask().bounds,
+            window,
+            cx,
+        );
         controls.extend(crate::view_extensions::prepaint_elements(
             &self.view, &layout, window, cx,
         ));

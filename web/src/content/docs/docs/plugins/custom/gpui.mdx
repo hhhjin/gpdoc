@@ -51,7 +51,7 @@ fn main() {
             .plugin(caption().with_view(view::caption_view))
             .build()
             .expect("configure caption view");
-        let blocks = vec![Node::text("caption", "A view of the harbor")];
+        let blocks = vec![Node::textblock("caption", "A view of the harbor")];
         let window = cx.open_window(WindowOptions::default(), |_, cx| {
             config.open(DocumentSource::Blocks(blocks), cx).expect("open caption")
         }).expect("open window");
@@ -83,3 +83,7 @@ Return `Some(AnchoredElement::above(bounds, element))` for a menu above a select
 Use `ViewPlugin::named(name).wrap_blocks(...)` to place a control beside each top-level block. Put the supplied editable body in the wrapper once. For a single editor-wide control, use `ViewBehavior::render` and return an `AnchoredElement`.
 
 Register `.on_block_drop(...)` to receive the typed drag payload and candidate boundaries under the pointer, innermost first. Return the chosen boundary and its transaction, or `None` to pass. Block drag payloads must implement `Clone` so the editor can recompute the insertion line when the viewport scrolls or the layout changes. During hover and on release, the editor tries block planners in registration order until one accepts. The [drag handle implementation](/source/plugins/drag-handle/src/lib.rs.txt) checks that the drag belongs to the same editor and document revision before moving blocks.
+
+## Bound editing sessions
+
+When an `EditSession` rejects a local edit, the view reloads the accepted editor and `EditorView::run` or `run_stored` returns the error. If the session accepts the local edit and then encounters a bad incoming update, return `SessionUpdate::ReloadWithError(error)`. The local command keeps its outcome and the view reloads the session. Subscribe to `gpdoc::SessionSyncFailed` to observe either failure, including during native input. An explicit `refresh_session()` also returns the incoming error.

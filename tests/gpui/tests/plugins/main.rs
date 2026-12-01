@@ -2,6 +2,7 @@
 #![cfg(not(target_family = "wasm"))]
 
 mod collaboration;
+mod columns;
 mod content_view;
 mod folds;
 mod tables;
@@ -86,7 +87,10 @@ fn open_rejects_invalid_content_before_initializing_view_behaviors() {
             Err(OpenError::Json(_))
         ));
         assert!(matches!(
-            config.open(DocumentSource::Blocks(vec![Node::text("unknown", "x")]), cx),
+            config.open(
+                DocumentSource::Blocks(vec![Node::textblock("unknown", "x")]),
+                cx
+            ),
             Err(OpenError::Editor(_))
         ));
         assert_eq!(initialized.get(), 0);
@@ -94,7 +98,7 @@ fn open_rejects_invalid_content_before_initializing_view_behaviors() {
         assert_eq!(initialized.get(), 1);
         assert_eq!(
             view.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "")]
+            &[Node::textblock("paragraph", "")]
         );
     });
 }
@@ -116,8 +120,8 @@ fn disclosure_click_and_undo() {
         DocumentSource::Blocks(vec![Node::container(
             "details",
             vec![
-                Node::text("detailsSummary", "Title"),
-                Node::container("detailsContent", vec![Node::text("paragraph", "Body")]),
+                Node::textblock("detailsSummary", "Title"),
+                Node::container("detailsContent", vec![Node::textblock("paragraph", "Body")]),
             ],
         )]),
     );
@@ -193,12 +197,12 @@ fn task_checkbox_click_and_undo() {
         &mut app,
         &config,
         DocumentSource::Blocks(vec![
-            Node::text("paragraph", "A"),
+            Node::textblock("paragraph", "A"),
             Node::container(
                 "taskList",
                 vec![Node::container(
                     "taskItem",
-                    vec![Node::text("paragraph", "Task")],
+                    vec![Node::textblock("paragraph", "Task")],
                 )],
             ),
         ]),

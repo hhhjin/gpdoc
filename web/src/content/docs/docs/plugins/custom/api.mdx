@@ -36,7 +36,7 @@ let config = EditorConfig::builder()
 
 | Type | Declaration |
 | --- | --- |
-| `NodeSpec` | `block(name)`, `inline(name)`, and `new(name, placement)` create ungrouped leaves. Use `group(name)` to add a group, `content(spec)` to declare children, and `attrs(specs)` to set attributes. For example, a top-level paragraph typically uses `group("block").content("inline*")`. |
+| `NodeSpec` | `block(name)`, `inline(name)`, and `new(name, placement)` create ungrouped leaves. Use `group(name)` to add a group, `content(spec)` to declare children, and `attrs(specs)` to set attributes. Use `code(true)` for code text and `isolating(true)` to preserve boundaries during replacement fitting. For example, a top-level paragraph typically uses `group("block").content("inline*")`. |
 | `MarkSpec` | `new(name)` creates an inclusive mark that excludes its own type. Use `group(name)`, `attrs(specs)`, `excludes(expression)`, and `inclusive_end(bool)` to change its behavior. In an exclusion expression, `_` excludes all marks and the empty string permits distinct marks of the same type. |
 | `ContentSpec` | Use `Leaf`, `LineBreak`, or `expression(content)`. To specify allowed marks, use `with_marks(content, marks)`, `inline(marks)` for `inline*`, or `text(marks)` for `text*`. Pass `AllowedMarks::All` or `AllowedMarks::Only(Vec<String>)`. |
 | `AttrSpecs` | Maps field names to `AttrSpec::required(kind)`, `optional(kind)`, or `with_default(kind, value)`. The supported `AttrType` values are `Json`, `NullableString`, `String`, `Integer`, and `Bool`. |
@@ -81,14 +81,14 @@ fn greetings(add_alias: bool) -> Plugin<GreetingShortcuts> {
             p.shortcuts().insert().add(key!("F6"));
         }
         p.command::<InsertGreeting>(|ctx, InsertGreeting { text }| {
-            let range = ctx.selection().bounds(ctx.document());
+            let range = ctx.selection().primary_range(ctx.document());
             Ok(Some(ctx.one_step(Edit::ReplaceText { range, text })))
         });
     })
 }
 ```
 
-Use `editor.run(command)` to execute a command. Use `key!("Mod-Alt-g")` for a compile-time checked literal. For a user preference, parse its string into a `Shortcut` and handle the parse error.
+Keep command handlers free of external side effects. Both `can()` and `run()` call the handler to plan an edit. Use `editor.run(command)` to execute a command. Use `key!("Mod-Alt-g")` for a compile-time checked literal. For a user preference, parse its string into a `Shortcut` and handle the parse error.
 
 | Handler result | Effect |
 | --- | --- |
@@ -212,6 +212,7 @@ A transaction belongs to the editor and draft it came from. Applying one from an
 | Module | Operations |
 | --- | --- |
 | `gpdoc_plugin::marks` | `register_formatting_mark::<Set, Unset, Toggle>(p, kind)` registers an attribute-free mark and its three commands inside `Plugin::new`. `delimited_mark_input` and `delimited_mark_paste` build handlers for a single delimiter. Use `set_mark`, `unset_mark`, or `toggle_mark` for custom handlers. |
+| `gpdoc_plugin::selection` | `blocks_in_selection(ctx)` visits overlapping blocks once in document order. `selected_siblings(ctx)` finds a consecutive set of siblings for a wrapping command. Use `selection.ranges(doc)` to read the actual content ranges of a multi-cell selection. |
 | `gpdoc_plugin::textblock` | Set or toggle the text block type and declare a text block input rule. |
 | `gpdoc_plugin::atom` | Declare and insert leaf nodes and build input or paste rules for them. |
 | `gpdoc_plugin::selection` | Find selected blocks, a node path, or the document range of the selection. |

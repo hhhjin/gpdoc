@@ -44,7 +44,7 @@ Create a bullet list, place the caret at the beginning of its first item, and pr
 ```rust
 use gpdoc::{DocPos, Editor, Node, Selection};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "First item")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "First item")])?;
 editor.run(gpdoc_plugin_bullet_list::Toggle)?;
 editor.select(Selection::caret(DocPos(3)))?;
 editor.run(gpdoc_plugin_list_keymap::Backspace)?;

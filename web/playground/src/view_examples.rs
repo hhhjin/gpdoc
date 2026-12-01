@@ -3,13 +3,25 @@ use gpdoc::Node;
 use gpdoc::PluginViewExt;
 use gpdoc::{DocumentSource, EditorConfig, EditorConfigBuilder};
 use gpui::{div, prelude::*, px, rgb, rgba};
+use gpui_icons::LucideIcon;
 use wasm_bindgen::prelude::*;
 
 fn paragraphs(lines: &[&str]) -> Vec<Node> {
     lines
         .iter()
-        .map(|text| Node::text("paragraph", *text))
+        .map(|text| Node::textblock("paragraph", *text))
         .collect()
+}
+
+fn grip_icon(
+    _: gpdoc_plugin_drag_handle::DragHandleSlot,
+    _: &mut gpui::Window,
+    _: &mut gpui::App,
+) -> gpui::Svg {
+    gpui::svg()
+        .data(LucideIcon::GripVertical.svg_bytes())
+        .text_color(rgb(0x282b2e))
+        .size(px(16.))
 }
 
 fn menu(label: &'static str) -> impl IntoElement {
@@ -21,7 +33,7 @@ fn menu(label: &'static str) -> impl IntoElement {
         .child(label)
 }
 
-struct ExampleSurface(gpui::Entity<gpdoc::EditorView>);
+pub(super) struct ExampleSurface(pub(super) gpui::Entity<gpdoc::EditorView>);
 
 impl Render for ExampleSurface {
     fn render(&mut self, _: &mut gpui::Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -60,19 +72,56 @@ fn example(name: &str) -> Result<Example, JsError> {
             config = config.plugin(gpdoc_plugin_box_selection::box_selection());
             paragraphs(&["Draft the outline", "Review the draft", "Publish the notes"])
         }
-        "drag-handle" | "drop-cursor" => {
+        "columns" => {
             config = config
-                .plugin(gpdoc_plugin_drag_handle::drag_handle().with_view(|_, _, _| "≡"))
+                .plugin(gpdoc_plugin_columns::columns().with_view(block_views::columns))
+                .plugin(gpdoc_plugin_drag_handle::drag_handle().with_view(grip_icon))
+                .plugin(gpdoc_plugin_drop_cursor::drop_cursor());
+            vec![
+                Node::container(
+                    "columns",
+                    vec![
+                        Node::container("column", paragraphs(&["Draft the outline"])),
+                        Node::container("column", paragraphs(&["Collect feedback"])),
+                    ],
+                ),
+                Node::textblock("paragraph", "Publish the notes"),
+            ]
+        }
+        "drag-handle" | "drop-cursor" => {
+            use gpdoc_plugin_drag_handle::{DragPreviewPlacement, drag_handle};
+            let mut handle = drag_handle();
+            if name == "drag-handle" {
+                config = config.plugin(gpdoc_plugin_node_range::node_range());
+                handle = handle.with_preview(|slot, _, _| {
+                    if slot.block_count == 1 {
+                        return DragPreviewPlacement::over_blocks(
+                            div().opacity(0.55).child(slot.content),
+                        );
+                    }
+                    let badge = div()
+                        .whitespace_nowrap()
+                        .px(px(8.))
+                        .py(px(4.))
+                        .rounded_md()
+                        .bg(rgb(0x292929))
+                        .text_color(rgb(0xffffff))
+                        .child(format!("{} blocks", slot.block_count));
+                    DragPreviewPlacement::beside_handle(badge)
+                });
+            }
+            config = config
+                .plugin(handle.with_view(grip_icon))
                 .plugin(gpdoc_plugin_drop_cursor::drop_cursor());
             config =
                 config.plugin(gpdoc_plugin_blockquote::blockquote().with_view(block_views::quote));
             vec![
-                Node::text("paragraph", "Draft the outline"),
+                Node::textblock("paragraph", "Draft the outline"),
                 Node::container(
                     "blockquote",
                     paragraphs(&["Review the draft", "Collect feedback"]),
                 ),
-                Node::text("paragraph", "Publish the notes"),
+                Node::textblock("paragraph", "Publish the notes"),
             ]
         }
         "file-handler" => {

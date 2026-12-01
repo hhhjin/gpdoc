@@ -42,7 +42,7 @@ Type `First`, press **Shift + Enter**, and type `Second`. Both lines belong to t
 ```rust
 use gpdoc::{DocPos, Editor, Node, Selection};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "FirstSecond")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "FirstSecond")])?;
 editor.select(Selection::caret(DocPos(6)))?;
 editor.run(gpdoc_plugin_hard_break::Set)?;
 

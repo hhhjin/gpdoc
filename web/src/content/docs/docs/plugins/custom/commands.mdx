@@ -62,10 +62,10 @@ fn replace_selected_text() -> Result<(), Error> {
         .plugin(paragraph())
         .plugin(snippets())
         .build()?;
-    let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "Draft")])?;
+    let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "Draft")])?;
     editor.select(Selection::Text { anchor: DocPos(6), head: DocPos(1) })?;
     editor.run(InsertSnippet { text: "Ready".to_owned() })?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "Ready")]);
+    assert_eq!(editor.document().blocks(), [Node::textblock("paragraph", "Ready")]);
     Ok(())
 }
 ```

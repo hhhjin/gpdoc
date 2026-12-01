@@ -65,9 +65,11 @@ fn set_markdown_replaces_content_in_one_undo_step() {
         .plugin(markdown())
         .build()
         .unwrap();
-    let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "old")])
-            .unwrap();
+    let mut editor = gpdoc_plugin::core::Editor::from_document(
+        &config,
+        vec![Node::textblock("paragraph", "old")],
+    )
+    .unwrap();
     editor.select(Selection::caret(DocPos(2))).unwrap();
     editor
         .run(gpdoc_plugin_markdown::Set {
@@ -100,7 +102,7 @@ fn conflicting_delimiters_fail_before_set_markdown_changes_history() {
         .unwrap();
     let mut editor = gpdoc_plugin::core::Editor::from_document(
         &config,
-        vec![Node::text("paragraph", "original")],
+        vec![Node::textblock("paragraph", "original")],
     )
     .unwrap();
     let cmd = gpdoc_plugin_markdown::Set {

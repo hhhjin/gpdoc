@@ -3,7 +3,7 @@ use gpdoc_plugin::prelude::{
     AttrSpec, AttrSpecs, AttrType, ContentRef, DocPos, Edit, Node, NodeSpec, Plugin, Selection,
     Value, unit_command,
 };
-use gpdoc_plugin::selection::{path_at, selected_blocks};
+use gpdoc_plugin::selection::{path_at, selected_siblings};
 
 unit_command!(pub Set, "setDetails");
 unit_command!(pub Unset, "unsetDetails");
@@ -32,7 +32,7 @@ pub fn details_with_persistence(persist: bool) -> Plugin {
                 .attrs(attrs),
         );
         p.command::<Set>(|ctx, _| {
-            let blocks = selected_blocks(ctx);
+            let blocks = selected_siblings(ctx);
             let (Some(first), Some(last)) = (blocks.first(), blocks.last()) else {
                 return Ok(None);
             };
@@ -60,7 +60,7 @@ pub fn details_with_persistence(persist: bool) -> Plugin {
                 nodes: vec![Node::container(
                     "details",
                     vec![
-                        Node::text("detailsSummary", ""),
+                        Node::textblock("detailsSummary", ""),
                         Node::container("detailsContent", children),
                     ],
                 )],

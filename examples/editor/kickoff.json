@@ -230,6 +230,10 @@
       ]
     },
     {"type": "blockMath", "attrs": {"latex": "p = \\frac{n_{\\mathrm{done}}}{n} \\times 100\\%"}},
+    {"type": "columns", "content": [
+      {"type": "column", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Observer: record the time."}]}]},
+      {"type": "column", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Facilitator: note any questions."}]}]}
+    ]},
     {"type": "heading", "attrs": {"level": 6}, "content": [{"type": "text", "text": "Counting a session"}]},
     {
       "type": "paragraph",

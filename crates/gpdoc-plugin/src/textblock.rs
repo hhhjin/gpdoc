@@ -1,7 +1,8 @@
-use crate::selection::selected_blocks;
+use crate::selection::{blocks_in_selection, children_at};
+use gpdoc_core::model::NodeType;
 use gpdoc_core::{
-    Attrs, CommandContext, ContentRef, DocPos, Edit, Error, InputRuleContext, Selection,
-    Transaction,
+    Attrs, CommandContext, ContentRef, DocPos, Edit, Error, InputRuleContext, Node, Selection,
+    TextRun, Transaction,
 };
 use regex::{Captures, Regex};
 
@@ -10,26 +11,16 @@ pub fn set_node(
     defaults: Attrs,
 ) -> impl Fn(CommandContext<'_>, Attrs) -> Result<Option<Transaction>, Error> {
     move |editor, args| {
-        let selected = selected_blocks(editor);
-        if selected.is_empty() || !selected.iter().all(|block| block.node.inline_content()) {
+        let selected: Vec<_> = blocks_in_selection(editor)
+            .filter(|b| b.node.inline_content())
+            .collect();
+        if selected.is_empty() {
             return Ok(None);
         }
         let schema = editor.schema();
         let Some(target) = schema.node_type(kind) else {
             return Ok(None);
         };
-        let mut attrs = defaults.clone();
-        if selected.len() == 1 {
-            attrs.extend(
-                selected[0]
-                    .node
-                    .attrs
-                    .iter()
-                    .filter(|(key, _)| target.spec.attrs.contains_key(*key))
-                    .map(|(key, value)| (key.clone(), value.clone())),
-            );
-        }
-        attrs.extend(args);
         let mut tx = editor.transaction();
         let mut changed = false;
         for block in selected.into_iter().rev() {
@@ -44,52 +35,50 @@ pub fn set_node(
             let ContentRef::Inline(runs) = block.node.content() else {
                 continue;
             };
-            let mut end = block.end() - 1;
-            for run in runs.iter().rev() {
-                let start = end - run.size();
-                let range = DocPos(start)..DocPos(end);
-                if kind == "codeBlock" && !run.is_text() {
-                    let nodes = if editor.document().inline_text(run) == "\n" {
-                        vec![
-                            gpdoc_core::TextRun {
-                                text: "\n".into(),
-                                marks: Vec::new(),
-                            }
-                            .into(),
-                        ]
-                    } else {
-                        Vec::new()
-                    };
-                    tx.push(Edit::ReplaceInline { range, nodes });
-                } else {
-                    for mark in run.marks().iter().filter(|m| !target.allows_mark(&m.kind)) {
-                        tx.push(Edit::RemoveMark {
-                            range: range.clone(),
-                            kind: mark.kind.clone(),
-                        });
-                    }
-                }
-                end = start;
+            let mut attrs = defaults.clone();
+            attrs.extend(
+                block
+                    .node
+                    .attrs
+                    .iter()
+                    .filter(|(key, _)| target.spec.attrs.contains_key(*key))
+                    .map(|(key, value)| (key.clone(), value.clone())),
+            );
+            attrs.extend(args.clone());
+
+            let linebreak = schema.linebreak_replacement().map(|ty| ty.name.as_str());
+            let Some(edits) = inline_edits_for_type(runs, block.before + 1, target, linebreak)
+            else {
+                return Ok(None);
+            };
+            // Each edit refers to a run in the original block.
+            for edit in edits.into_iter().rev() {
+                tx.push(edit);
             }
             tx.push(Edit::SetBlock {
                 before: DocPos(block.before),
                 kind: kind.into(),
-                attrs: attrs.clone(),
+                attrs,
             });
-            if block.node.kind == "codeBlock"
-                && kind != "codeBlock"
-                && let Some(linebreak) = schema.linebreak_replacement()
-                && target.content_match.match_type(&linebreak.name).is_some()
+            if schema.is_code(block.node.kind())
+                && !target.spec.code
+                && let Some(linebreak) = linebreak
+                && target.content_match.match_type(linebreak).is_some()
             {
-                let mut offset = block.before + 1;
-                for ch in runs.iter().flat_map(|run| run.projected_text().chars()) {
-                    if ch == '\n' {
-                        tx.push(Edit::ReplaceInline {
-                            range: DocPos(offset)..DocPos(offset + 1),
-                            nodes: vec![gpdoc_core::Node::leaf(&linebreak.name, Attrs::new())],
-                        });
+                for run in children_at(runs, block.before + 1) {
+                    let ContentRef::Text(text) = run.node.content() else {
+                        continue;
+                    };
+                    let mut offset = run.before;
+                    for ch in text.text.chars() {
+                        if ch == '\n' {
+                            tx.push(Edit::ReplaceInline {
+                                range: DocPos(offset)..DocPos(offset + 1),
+                                nodes: vec![Node::leaf(linebreak, Attrs::new())],
+                            });
+                        }
+                        offset += ch.len_utf16();
                     }
-                    offset += ch.len_utf16();
                 }
             }
             changed = true;
@@ -101,12 +90,58 @@ pub fn set_node(
     }
 }
 
+fn inline_edits_for_type(
+    runs: &[Node],
+    start: usize,
+    target: &NodeType,
+    linebreak: Option<&str>,
+) -> Option<Vec<Edit>> {
+    let mut edits = Vec::new();
+    let mut content = target.content_match.clone();
+    for run in children_at(runs, start) {
+        let range = DocPos(run.before)..DocPos(run.end());
+        let node = run.node;
+        if target.spec.code {
+            if let Some(next) = content.match_type(node.kind()) {
+                content = next;
+            } else {
+                if node.is_text() {
+                    return None;
+                }
+                let nodes = if Some(node.kind()) == linebreak {
+                    content = content.match_type("text")?;
+                    vec![
+                        TextRun {
+                            text: "\n".into(),
+                            marks: vec![],
+                        }
+                        .into(),
+                    ]
+                } else {
+                    Vec::new()
+                };
+                edits.push(Edit::ReplaceInline { range, nodes });
+                continue;
+            }
+        }
+        for mark in node.marks().iter().filter(|m| !target.allows_mark(&m.kind)) {
+            edits.push(Edit::RemoveMark {
+                range: range.clone(),
+                kind: mark.kind.clone(),
+            });
+        }
+    }
+    (!target.spec.code || content.valid_end()).then_some(edits)
+}
+
 /// Switch the selected blocks back to the default text block if all already match.
 pub fn toggle_node(
     kind: &str,
 ) -> impl Fn(CommandContext<'_>, Attrs) -> Result<Option<Transaction>, Error> {
     move |ctx, attrs| {
-        let blocks = selected_blocks(ctx);
+        let blocks: Vec<_> = blocks_in_selection(ctx)
+            .filter(|b| b.node.inline_content())
+            .collect();
         if blocks.is_empty() {
             return Ok(None);
         }

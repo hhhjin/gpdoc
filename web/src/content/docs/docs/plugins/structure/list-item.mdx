@@ -75,7 +75,7 @@ Bullet items now display a dash. Ordered items keep the number calculated from t
 ```rust
 use gpdoc::{DocPos, Editor, Node, Selection};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "DraftReview")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "DraftReview")])?;
 editor.run(gpdoc_plugin_bullet_list::Toggle)?;
 editor.select(Selection::caret(DocPos(8)))?;
 editor.run(gpdoc_plugin_list_item::Split)?;

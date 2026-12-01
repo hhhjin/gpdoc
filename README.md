@@ -4,6 +4,7 @@ gpdoc is a headless rich-text editor framework for Rust with GPUI support. Use p
 
 - [Try the editor in your browser](https://gpdoc.dev/playground/)
 - [Add the editor to your app](https://gpdoc.dev/docs/quickstart/)
+- [Read the Markdown documentation for AI tools](https://gpdoc.dev/llms.txt)
 
 Open a GPUI window with the paragraph and bold plugins.
 

@@ -1,0 +1,43 @@
+name: Prepare release
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/next' && vars.RELEASE_PLZ_ENABLED == 'true'
+    runs-on: macos-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: prepare-release-next
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        with:
+          toolchain: stable
+      - name: Ensure the Metal compiler is available for GPUI
+        run: xcrun -sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+      - uses: taiki-e/install-action@1919c4a95903d2c33e4a221102edca87309fc14b # v2.89.0
+        with:
+          tool: cargo-semver-checks@0.51
+      - uses: cargo-bins/cargo-binstall@851112458b5f28a29e5bc14a690c3f283d9dcc6f # v1.26.2
+      - name: Prepare release PR
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: |
+          # release-plz takes the PR base from the local branch. Start it at
+          # the selected next commit and leave the remote main branch untouched.
+          git switch -c main "$GITHUB_SHA"
+          git branch --set-upstream-to=origin/main main
+          cargo binstall release-plz@0.4.3 --no-confirm --strategies=crate-meta-data,compile
+          release-plz release-pr --output json > "$RUNNER_TEMP/release-pr.json"
+          jq -r '.prs[0].html_url // "No packages to release."' \
+            "$RUNNER_TEMP/release-pr.json" >> "$GITHUB_STEP_SUMMARY"

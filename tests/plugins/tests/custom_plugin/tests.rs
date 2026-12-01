@@ -10,7 +10,7 @@ fn repeat_the_last_snippet() -> Result<(), Error> {
         .plugin(snippets())
         .build()?;
     let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])?;
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("paragraph", "")])?;
     assert!(matches!(
         editor.run(RepeatSnippet)?,
         CommandOutcome::NotApplicable
@@ -20,14 +20,23 @@ fn repeat_the_last_snippet() -> Result<(), Error> {
     editor.run(RepeatSnippet)?;
     assert_eq!(
         editor.document().blocks(),
-        [Node::text("paragraph", "Hi!Hi!")]
+        [Node::textblock("paragraph", "Hi!Hi!")]
     );
 
     editor.undo()?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "Hi!")]);
+    assert_eq!(
+        editor.document().blocks(),
+        [Node::textblock("paragraph", "Hi!")]
+    );
     editor.undo()?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "")]);
+    assert_eq!(
+        editor.document().blocks(),
+        [Node::textblock("paragraph", "")]
+    );
     editor.run(RepeatSnippet)?;
-    assert_eq!(editor.document().blocks(), [Node::text("paragraph", "Hi!")]);
+    assert_eq!(
+        editor.document().blocks(),
+        [Node::textblock("paragraph", "Hi!")]
+    );
     Ok(())
 }

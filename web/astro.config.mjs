@@ -1,5 +1,6 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import starlightLlmActions from "starlight-llm-actions";
 import starlightThemeBlack from "starlight-theme-black";
 import { pluginGroups } from "./src/plugin-groups.mjs";
 
@@ -10,11 +11,21 @@ export default defineConfig({
     starlight({
       plugins: [
         starlightThemeBlack({}),
+        starlightLlmActions({
+          llmsTxt: { promote: ["docs", "docs/quickstart", "docs/concept", "docs/plugins/custom/first-plugin"] },
+          renderMarkdown: { module: "./src/docs-markdown.ts" },
+          linkAlternate: true,
+        }),
         {
-          name: "gpdoc-theme-toggle",
+          name: "gpdoc-docs-components",
           hooks: {
             "config:setup": ({ config, updateConfig }) => {
-              updateConfig({ components: { ...config.components, ThemeSelect: "./src/components/ThemeToggle.astro" } });
+              updateConfig({
+                components: {
+                  ...config.components,
+                  ThemeSelect: "./src/components/ThemeToggle.astro",
+                },
+              });
             },
           },
         },
@@ -27,6 +38,13 @@ export default defineConfig({
         {
           tag: "style",
           content: `
+            /* Provider icons are child components outside the theme's scoped SVG rule. */
+            .markdown-actions-item > svg {
+              width: 1rem;
+              height: 1rem;
+              flex-shrink: 0;
+            }
+
             header .social-icons:empty {
               display: none;
             }
@@ -90,7 +108,8 @@ export default defineConfig({
           items: [
             { label: "Overview", slug: "docs" },
             { slug: "docs/quickstart" },
-            { slug: "docs/lists" },
+            { slug: "docs/concept" },
+            { label: "llms.txt", link: "/llms.txt" },
           ],
         },
         {
@@ -116,6 +135,10 @@ export default defineConfig({
               ],
             },
           ],
+        },
+        {
+          label: "Recipes",
+          items: [{ slug: "docs/lists" }],
         },
         { slug: "docs/tiptap" },
       ],

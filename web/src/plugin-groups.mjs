@@ -24,7 +24,7 @@ export const pluginGroups = [
     pages: [
       "structure/blockquote",
       "structure/code-block",
-      "structure/code-block-lowlight",
+      "structure/columns",
       "structure/details",
       "structure/hard-break",
       "structure/heading",

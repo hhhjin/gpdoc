@@ -117,7 +117,8 @@ impl Selection {
         }
     }
 
-    pub(crate) fn ranges(self, doc: &Document) -> Vec<Range<DocPos>> {
+    /// Ordered, disjoint content ranges covered by this selection.
+    pub fn ranges(self, doc: &Document) -> Vec<Range<DocPos>> {
         match self {
             Self::Custom { kind, anchor, head } => kind.ranges(doc, anchor, head),
             _ => vec![self.bounds(doc)],

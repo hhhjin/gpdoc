@@ -8,7 +8,7 @@ use gpdoc_plugin_list_item::list_item;
 use gpdoc_plugin_paragraph::paragraph as paragraph_plugin;
 
 fn paragraph(text: &str) -> Node {
-    Node::text("paragraph", text)
+    Node::textblock("paragraph", text)
 }
 fn item(text: &str) -> Node {
     Node::container("listItem", vec![paragraph(text)])
@@ -57,7 +57,7 @@ fn list_items_own_their_paragraphs_but_nested_items_remain_independent() {
             paragraph("first"),
             paragraph("second"),
             list(vec![item("inner")]),
-            Node::text("heading", "heading"),
+            Node::textblock("heading", "heading"),
         ],
     );
     let editor = editor(vec![list(vec![outer])]);
@@ -132,8 +132,11 @@ fn installing_individual_features_limits_schema_and_commands() {
         .build()
         .unwrap();
     assert!(
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("heading", "title")])
-            .is_err()
+        gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("heading", "title")]
+        )
+        .is_err()
     );
     let mut ed =
         gpdoc_plugin::core::Editor::from_document(&config, vec![paragraph("text")]).unwrap();

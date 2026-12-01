@@ -12,13 +12,13 @@ fn keyboard_edits_folded_content() {
         .plugin(details().with_view(|| disclosure(DetailsSummary::render)))
         .build()
         .unwrap();
-    let summary = Node::text("detailsSummary", "Summary");
+    let summary = Node::textblock("detailsSummary", "Summary");
     let summary_end = DocPos(summary.size());
     let blocks = vec![Node::container(
         "details",
         vec![
             summary,
-            Node::container("detailsContent", vec![Node::text("paragraph", "Body")]),
+            Node::container("detailsContent", vec![Node::textblock("paragraph", "Body")]),
         ],
     )];
     let mut app = TestAppContext::single();
@@ -78,14 +78,14 @@ fn nested_disclosures_align_and_keep_the_body_editable() {
         Node::container(
             "details",
             vec![
-                Node::text("detailsSummary", title),
+                Node::textblock("detailsSummary", title),
                 Node::container("detailsContent", vec![content]),
             ],
         )
     };
     let blocks = vec![section(
         "Outer",
-        section("Inner", Node::text("paragraph", "Value")),
+        section("Inner", Node::textblock("paragraph", "Value")),
     )];
     let (entity, cx) = open_editor(&mut app, &config, DocumentSource::Blocks(blocks));
     let outer = cx.debug_bounds("gpdoc-disclosure-1").unwrap();
@@ -113,6 +113,49 @@ fn nested_disclosures_align_and_keep_the_body_editable() {
                 view.text_for_range(0..100, &mut None, window, cx)
                     .as_deref(),
                 Some("Outer\nInner\n한Value")
+            );
+        })
+    });
+}
+
+#[test]
+fn column_commands_preserve_an_expanded_disclosure() {
+    use gpdoc_plugin_columns::{Set, Unset, columns};
+
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(details().with_view(|| disclosure(DetailsSummary::render)))
+        .plugin(columns())
+        .build()
+        .unwrap();
+    let section = Node::container(
+        "details",
+        vec![
+            Node::textblock("detailsSummary", "Summary"),
+            Node::container("detailsContent", vec![Node::textblock("paragraph", "Body")]),
+        ],
+    );
+    let mut app = TestAppContext::single();
+    let (entity, cx) = open_editor(&mut app, &config, DocumentSource::Blocks(vec![section]));
+    let handle = cx.debug_bounds("gpdoc-disclosure-1").unwrap();
+    cx.simulate_click(handle.center(), Default::default());
+    cx.update(|window, cx| {
+        entity.update(cx, |view, cx| {
+            view.select_document(Selection::Node { before: DocPos(0) }, window, cx)
+                .unwrap();
+            view.run(Set::Two, window, cx).unwrap();
+            assert_eq!(view.editor().document().blocks()[0].kind, "columns");
+            assert!(
+                view.text_for_range(0..100, &mut None, window, cx)
+                    .unwrap()
+                    .contains("Body")
+            );
+            view.run(Unset, window, cx).unwrap();
+            assert_eq!(view.editor().document().blocks()[0].kind, "details");
+            assert_eq!(
+                view.text_for_range(0..100, &mut None, window, cx)
+                    .as_deref(),
+                Some("Summary\nBody\n")
             );
         })
     });

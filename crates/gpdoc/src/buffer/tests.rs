@@ -26,13 +26,58 @@ fn fixture(declare: impl FnOnce(&mut PluginSpec)) -> EditorConfigBuilder {
     }))
 }
 fn p(text: &str) -> Node {
-    Node::text("p", text)
+    Node::textblock("p", text)
 }
 fn buffer(nodes: Vec<Node>) -> InputBuffer {
     InputBuffer::open(
         gpdoc_core::Editor::from_document(&fixture(|_| {}).build().unwrap(), nodes).unwrap(),
     )
     .unwrap()
+}
+
+#[test]
+fn edits_reuse_highlighting_for_unchanged_blocks() {
+    use gpdoc_core::SyntaxToken;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counter = calls.clone();
+    let config = fixture(|spec| {
+        spec.node(NodeSpec::block("codeBlock").group("block").content("text*"));
+        spec.syntax_highlighter("codeBlock", move |_, text| {
+            counter.fetch_add(1, Ordering::Relaxed);
+            vec![SyntaxToken {
+                bytes: 0..text.len(),
+                kind: gpdoc_core::SyntaxKind::String,
+            }]
+        });
+    })
+    .build()
+    .unwrap();
+    let source = "fn example() {}\n".repeat(1000);
+    let nodes = vec![
+        p("a"),
+        Node::textblock("codeBlock", &source),
+        Node::textblock("codeBlock", "x"),
+    ];
+    let mut buffer = InputBuffer::open(Editor::from_document(&config, nodes).unwrap()).unwrap();
+    assert_eq!(calls.load(Ordering::Relaxed), 2);
+
+    buffer.replace(Some(0..1), "before").unwrap();
+    buffer.mark(Some(0..0), "m", None).unwrap();
+    buffer.cancel_mark();
+    assert_eq!(calls.load(Ordering::Relaxed), 2);
+
+    let end = buffer.text().len();
+    buffer.replace(Some(end..end), "y").unwrap();
+    assert_eq!(calls.load(Ordering::Relaxed), 3);
+    assert_eq!(
+        buffer.formats().last().unwrap().format.syntax_kind,
+        Some(gpdoc_core::SyntaxKind::String)
+    );
 }
 
 #[test]
@@ -404,7 +449,7 @@ fn fold_projects_only_visible_blocks_and_maps_view_state_through_edits() {
     let section = Node::container(
         "section",
         vec![
-            Node::text("title", "Summary"),
+            Node::textblock("title", "Summary"),
             Node::container("body", vec![p("Hidden")]),
         ],
     );
@@ -463,13 +508,13 @@ fn persistent_fold_toggles_expansion_attribute_and_undo_restores_it() {
             vec![Node::container(
                 "section",
                 vec![
-                    Node::text("title", "Outer"),
+                    Node::textblock("title", "Outer"),
                     Node::container(
                         "body",
                         vec![Node::container(
                             "section",
                             vec![
-                                Node::text("title", "Nested"),
+                                Node::textblock("title", "Nested"),
                                 Node::container("body", vec![p("Body")]),
                             ],
                         )],

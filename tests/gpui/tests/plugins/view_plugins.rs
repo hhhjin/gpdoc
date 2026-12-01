@@ -66,7 +66,7 @@ fn extended_bold_uses_the_new_shortcut_in_the_focused_view() {
     cx.update(|_, cx| {
         assert_eq!(
             view.read(cx).editor().document().blocks(),
-            [Node::text("paragraph", "Draft")]
+            [Node::textblock("paragraph", "Draft")]
         );
     });
     cx.simulate_keystrokes("f6");
@@ -102,7 +102,7 @@ fn editor_isolation() {
     cx.update(|_, cx| {
         assert_eq!(
             first.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "Draft")]
+            &[Node::textblock("paragraph", "Draft")]
         );
     });
 
@@ -112,11 +112,11 @@ fn editor_isolation() {
         assert_eq!(cx.all_bindings_for_input(&[undo]).len(), 1);
         assert_eq!(
             second.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "")]
+            &[Node::textblock("paragraph", "")]
         );
         assert_eq!(
             first.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "Draft")]
+            &[Node::textblock("paragraph", "Draft")]
         );
     });
 }
@@ -296,14 +296,17 @@ fn decorations_menus_and_drop_handlers() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "A B"), Node::text("paragraph", "")]
+            &[
+                Node::textblock("paragraph", "A B"),
+                Node::textblock("paragraph", "")
+            ]
         )
     });
     cx.simulate_keystrokes("secondary-z");
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks()[0],
-            Node::text("paragraph", "")
+            Node::textblock("paragraph", "")
         )
     });
 
@@ -330,7 +333,7 @@ fn decorations_menus_and_drop_handlers() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks()[1],
-            Node::text("paragraph", "A pastedB")
+            Node::textblock("paragraph", "A pastedB")
         );
     });
 }
@@ -374,7 +377,7 @@ fn slash_menu_creates_a_task_and_preserves_literal_slashes() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "/todo")]
+            &[Node::textblock("paragraph", "/todo")]
         );
     });
     assert!(cx.debug_bounds("gpdoc-suggestion-0").is_some());
@@ -402,7 +405,7 @@ fn slash_menu_creates_a_task_and_preserves_literal_slashes() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "/todo")]
+            &[Node::textblock("paragraph", "/todo")]
         )
     });
 
@@ -413,9 +416,9 @@ fn slash_menu_creates_a_task_and_preserves_literal_slashes() {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
             &[
-                Node::text("paragraph", "/todo"),
-                Node::text("paragraph", "docs/todo"),
-                Node::text("paragraph", ""),
+                Node::textblock("paragraph", "/todo"),
+                Node::textblock("paragraph", "docs/todo"),
+                Node::textblock("paragraph", ""),
             ]
         )
     });
@@ -475,7 +478,7 @@ fn contributed_slash_item_uses_the_installed_view_and_command() {
     cx.update(|_, cx| {
         assert_eq!(
             editor.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "/title")]
+            &[Node::textblock("paragraph", "/title")]
         )
     });
 }
@@ -502,7 +505,7 @@ fn suggestion_picker() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "@")]
+            &[Node::textblock("paragraph", "@")]
         )
     });
     cx.simulate_keystrokes("escape");
@@ -511,21 +514,24 @@ fn suggestion_picker() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
-            &[Node::text("paragraph", "@Ada"), Node::text("paragraph", "")]
+            &[
+                Node::textblock("paragraph", "@Ada"),
+                Node::textblock("paragraph", "")
+            ]
         )
     });
     cx.simulate_input("👩🏽‍💻");
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks()[1],
-            Node::text("paragraph", "👩🏽‍💻")
+            Node::textblock("paragraph", "👩🏽‍💻")
         );
     });
     cx.simulate_keystrokes("backspace");
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks()[1],
-            Node::text("paragraph", "")
+            Node::textblock("paragraph", "")
         );
     });
     cx.simulate_input("@S");
@@ -571,7 +577,7 @@ fn suggestion_picker() {
     second.update(|_, cx| {
         assert_eq!(
             other.read(cx).editor().document().blocks()[0],
-            Node::text("paragraph", "@Ada")
+            Node::textblock("paragraph", "@Ada")
         );
     });
 
@@ -585,7 +591,7 @@ fn suggestion_picker() {
     second.update(|_, cx| {
         assert_eq!(
             other.read(cx).editor().document().blocks()[1],
-            Node::text("paragraph", "@한")
+            Node::textblock("paragraph", "@한")
         );
     });
 }
@@ -687,7 +693,11 @@ fn gap_cursor_navigation() {
     cx.update(|_, cx| {
         assert_eq!(
             entity.read(cx).editor().document().blocks(),
-            &[rule.clone(), Node::text("paragraph", "😀"), rule.clone()]
+            &[
+                rule.clone(),
+                Node::textblock("paragraph", "😀"),
+                rule.clone()
+            ]
         )
     });
     cx.simulate_keystrokes("secondary-z");
@@ -700,24 +710,217 @@ fn gap_cursor_navigation() {
 }
 
 #[test]
+fn drag_preview_paints_the_selected_blocks_at_the_pointer_delta() {
+    use gpui::prelude::*;
+
+    let painted = Rc::new(RefCell::new(Vec::new()));
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(ViewPlugin::named("preview probe").wrap_node("paragraph", {
+            let painted = painted.clone();
+            move |block, body, _, _| {
+                let before = block.before;
+                let painted = painted.clone();
+                div().py(px(7.)).child(body).child(
+                    gpui::canvas(
+                        |_, _, _| (),
+                        move |bounds, _, window, _| {
+                            if bounds.intersects(&window.content_mask().bounds) {
+                                painted.borrow_mut().push((before, bounds));
+                            }
+                        },
+                    )
+                    .absolute()
+                    .inset_0()
+                    .size_full(),
+                )
+            }
+        }))
+        .plugin(drag_handle())
+        .plugin(
+            ViewPlugin::named("block margins")
+                .wrap_blocks(|_, body, _, _| div().mt(px(9.)).ml(px(5.)).child(body)),
+        )
+        .build()
+        .unwrap();
+    let blocks = ["A", "B", "C"].map(|s| Node::textblock("paragraph", s));
+    let mut app = TestAppContext::single();
+    let (view, cx) = open_editor(&mut app, &config, DocumentSource::Blocks(blocks.to_vec()));
+    cx.update(|window, cx| {
+        view.update(cx, |view, cx| {
+            view.select_document(
+                Selection::NodeRange {
+                    anchor: DocPos(6),
+                    head: DocPos(0),
+                },
+                window,
+                cx,
+            )
+            .unwrap();
+        })
+    });
+    let frame = |cx: &mut gpui::VisualTestContext| {
+        painted.borrow_mut().clear();
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        painted.take()
+    };
+    hover_block(cx, &view, 3, false);
+    let start = cx.debug_bounds("gpdoc-drag-handle").unwrap().center();
+    let original = frame(cx);
+    assert_eq!(original.len(), 3);
+    cx.simulate_mouse_move(start, None, Default::default());
+    cx.simulate_mouse_down(start, MouseButton::Left, Default::default());
+    for delta in [point(px(8.), px(3.)), point(px(32.), px(55.))] {
+        cx.simulate_mouse_move(start + delta, MouseButton::Left, Default::default());
+        let mut expected = original.clone();
+        expected.extend(
+            original[..2]
+                .iter()
+                .map(|(before, rect)| (*before, Bounds::new(rect.origin + delta, rect.size))),
+        );
+        assert_eq!(frame(cx), expected);
+    }
+    cx.simulate_mouse_up(start, MouseButton::Left, Default::default());
+    assert_eq!(frame(cx), original);
+}
+
+#[test]
+fn custom_handle_sizes_and_previews_follow_the_dragged_siblings() {
+    use gpdoc_plugin_drag_handle::DragPreviewPlacement;
+    use gpui::prelude::*;
+
+    let slots = Rc::new(RefCell::new(Vec::new()));
+    let handle = drag_handle()
+        .gutter_width(px(38.))
+        .handle_height(px(36.))
+        .with_preview({
+            let slots = slots.clone();
+            move |slot, _, _| {
+                slots.borrow_mut().push((slot.range, slot.block_count));
+                if slot.block_count == 1 {
+                    DragPreviewPlacement::over_blocks(
+                        div()
+                            .debug_selector(|| "quote-copy".into())
+                            .opacity(0.75)
+                            .child(slot.content),
+                    )
+                } else {
+                    DragPreviewPlacement::beside_handle(
+                        div()
+                            .debug_selector(|| "count-badge".into())
+                            .child(format!("{} blocks", slot.block_count)),
+                    )
+                }
+            }
+        })
+        .with_view(|slot, _, _| {
+            let grip = div().debug_selector(|| "custom-grip".into()).size_full();
+            if slot.part == gpdoc_plugin_drag_handle::DragHandlePart::Preview {
+                grip.w(px(80.)).child("Move")
+            } else {
+                grip.child("⠿")
+            }
+        });
+    let config = EditorConfig::builder()
+        .plugin(paragraph())
+        .plugin(gpdoc_plugin_blockquote::blockquote())
+        .plugin(handle)
+        .build()
+        .unwrap();
+    let [a, b, c, d] = ["A", "B", "C", "D"].map(|s| Node::textblock("paragraph", s));
+    let quote = Node::container("blockquote", vec![a, b]);
+    let end = quote.size() + c.size();
+    let mut app = TestAppContext::single();
+    let (editor, cx) = open_editor(
+        &mut app,
+        &config,
+        DocumentSource::Blocks(vec![quote.clone(), c.clone(), d.clone()]),
+    );
+    let (bounds, last) = cx.update(|window, cx| {
+        editor.update(cx, |view, _| {
+            (
+                view.child_bounds(DocPos(0), window).unwrap(),
+                view.child_bounds(DocPos(end), window).unwrap(),
+            )
+        })
+    });
+    assert_eq!(last.size.height, px(36.));
+    for (count, range_end, selector) in [(1, quote.size(), "quote-copy"), (2, end, "count-badge")] {
+        if count == 2 {
+            cx.update(|window, cx| {
+                editor.update(cx, |view, cx| {
+                    view.select_document(
+                        Selection::NodeRange {
+                            anchor: DocPos(end),
+                            head: DocPos(0),
+                        },
+                        window,
+                        cx,
+                    )
+                    .unwrap()
+                })
+            });
+        }
+        let source = if count == 1 { 1 } else { quote.size() };
+        hover_block(cx, &editor, source, false);
+        let grip = cx.debug_bounds("gpdoc-drag-handle").unwrap();
+        assert_eq!(grip.size, gpui::size(px(38.), px(36.)));
+        let start = grip.bottom_right() - point(px(2.), px(2.));
+        cx.simulate_mouse_move(start, None, Default::default());
+        cx.simulate_mouse_down(start, MouseButton::Left, Default::default());
+        let delta = point(px(10.), px(4.));
+        cx.simulate_mouse_move(start + delta, MouseButton::Left, Default::default());
+        let preview = cx.debug_bounds(selector).expect("rendered preview");
+
+        assert_eq!(cx.debug_bounds("custom-grip").unwrap().size.width, px(80.));
+        assert_eq!(
+            slots.borrow().last(),
+            Some(&(DocPos(0)..DocPos(range_end), count))
+        );
+        if count == 1 {
+            assert_eq!(preview.origin, bounds.origin + delta);
+            assert_eq!(preview.size, bounds.size);
+            cx.simulate_mouse_up(start, MouseButton::Left, Default::default());
+        } else {
+            assert!(grip.top() > bounds.top());
+            assert_eq!(preview.origin, grip.top_right() + delta);
+            let next = point(px(40.), px(15.));
+            cx.simulate_mouse_move(start + next, MouseButton::Left, Default::default());
+            assert_eq!(
+                cx.debug_bounds(selector).unwrap().origin,
+                grip.top_right() + next
+            );
+            assert!(preview.size.width < bounds.size.width);
+            let drop = last.bottom_right() - point(px(3.), px(2.));
+            cx.simulate_mouse_move(drop, MouseButton::Left, Default::default());
+            cx.simulate_mouse_up(drop, MouseButton::Left, Default::default());
+        }
+    }
+    cx.update(|_, cx| assert_eq!(editor.read(cx).editor().document().blocks(), [d, quote, c]));
+}
+
+#[test]
 fn dragging_a_leaf_handle_moves_the_selected_block_range() {
     let first = Node::leaf("horizontalRule", Attrs::new());
-    let second = Node::text("paragraph", "A");
-    let third = Node::text("paragraph", "B");
+    let second = Node::textblock("paragraph", "A");
+    let third = Node::textblock("paragraph", "B");
     let original = vec![first.clone(), second.clone(), third.clone()];
-    let cursor_visible = Rc::new(Cell::new(false));
+    let marker = Rc::new(Cell::new(None));
+    let gutter = px(31.);
     let config = EditorConfig::builder()
         .plugin(paragraph())
         .plugin(
             gpdoc_plugin_horizontal_rule::horizontal_rule()
                 .with_view(gpdoc_plugin_horizontal_rule::rule_line),
         )
-        .plugin(drag_handle().with_view(|_, _, _| "⠿"))
+        .plugin(drag_handle().gutter_width(gutter).with_view(|_, _, _| "⠿"))
         .plugin(drop_cursor().with_view({
-            let visible = cursor_visible.clone();
+            let marker = marker.clone();
             move |bounds, window, _| {
                 let clipped = bounds.intersect(&window.content_mask().bounds);
-                visible.set(clipped == bounds);
+                assert_eq!(clipped, bounds);
+                marker.set(Some(bounds));
                 window.paint_quad(gpui::fill(bounds, rgba(0x666666ff)));
             }
         }))
@@ -765,10 +968,14 @@ fn dragging_a_leaf_handle_moves_the_selected_block_range() {
         Default::default(),
     );
     cx.simulate_mouse_move(end, MouseButton::Left, Default::default());
-    assert!(
-        cursor_visible.get(),
-        "the full block drop cursor must be visible"
-    );
+    let row = cx.update(|window, cx| {
+        entity.update(cx, |view, _| {
+            view.child_bounds(DocPos(before_third), window).unwrap()
+        })
+    });
+    let line = marker.get().expect("top-level insertion line");
+    assert_eq!(line.left(), row.left() + gutter);
+    assert_eq!(line.right(), row.right());
     cx.simulate_mouse_up(end, MouseButton::Left, Default::default());
     cx.update(|_, cx| {
         let editor = entity.read(cx).editor();
@@ -845,7 +1052,7 @@ fn named_root_blocks_can_be_reordered_without_a_block_group() {
         .plugin(drag_handle())
         .build()
         .unwrap();
-    let [a, b] = ["A", "B"].map(|text| Node::text("section", text));
+    let [a, b] = ["A", "B"].map(|text| Node::textblock("section", text));
     let mut app = TestAppContext::single();
     let (editor, cx) = open_editor(
         &mut app,
@@ -865,8 +1072,8 @@ fn heading_can_leave_a_quote_via_the_adjacent_paragraph_edge() {
         .plugin(drag_handle())
         .build()
         .unwrap();
-    let heading = Node::text("heading", "Title");
-    let body = Node::text("paragraph", "Body");
+    let heading = Node::textblock("heading", "Title");
+    let body = Node::textblock("paragraph", "Body");
     let body_before = 1 + heading.size();
     let quote = Node::container("blockquote", vec![heading, body.clone()]);
     let mut app = TestAppContext::single();
@@ -900,9 +1107,9 @@ fn quote_body_owns_the_drag_and_accepts_an_incoming_paragraph() {
         .plugin(drag_handle())
         .build()
         .unwrap();
-    let a = Node::text("paragraph", "A");
-    let b = Node::text("paragraph", "B");
-    let c = Node::text("paragraph", "C");
+    let a = Node::textblock("paragraph", "A");
+    let b = Node::textblock("paragraph", "B");
+    let c = Node::textblock("paragraph", "C");
     let quote = |children| Node::container("blockquote", children);
     let original = vec![a.clone(), quote(vec![b.clone()]), c.clone()];
     let mut app = TestAppContext::single();
@@ -962,7 +1169,7 @@ fn one_gutter_handle_follows_the_hovered_quote_row() {
         cx.run_until_parked();
         painted.take()
     };
-    let [a, b, c] = ["A", "B", "C"].map(|s| Node::text("paragraph", s));
+    let [a, b, c] = ["A", "B", "C"].map(|s| Node::textblock("paragraph", s));
     let multi = Node::container("blockquote", vec![a, b]);
     let single = Node::container("blockquote", vec![c]);
     let mut app = TestAppContext::single();
@@ -1036,8 +1243,8 @@ fn heading_grip_starts_at_the_first_line_after_all_wrappers() {
         &mut app,
         &config,
         DocumentSource::Blocks(vec![
-            Node::text("heading", "Title"),
-            Node::text("paragraph", "After"),
+            Node::textblock("heading", "Title"),
+            Node::textblock("paragraph", "After"),
         ]),
     );
     let original = cx.update(|_, cx| editor.read(cx).editor().document().clone());
@@ -1135,8 +1342,8 @@ fn a_short_nested_line_keeps_its_handle_when_the_pointer_enters_the_grip() {
         &mut app,
         &config,
         DocumentSource::Blocks(vec![
-            Node::container("blockquote", vec![Node::text("paragraph", "A")]),
-            Node::text("paragraph", "B"),
+            Node::container("blockquote", vec![Node::textblock("paragraph", "A")]),
+            Node::textblock("paragraph", "B"),
         ]),
     );
     let line = cx.update(|window, cx| {
@@ -1167,7 +1374,7 @@ fn gutter_handle_follows_the_block_scrolled_under_the_pointer() {
     let (editor, cx) = open_editor(
         &mut app,
         &config,
-        DocumentSource::Blocks(vec![Node::text("paragraph", "A"); 180]),
+        DocumentSource::Blocks(vec![Node::textblock("paragraph", "A"); 180]),
     );
     hover_block(cx, &editor, 15, true);
     let grip = cx.debug_bounds("gpdoc-drag-handle").unwrap();
@@ -1210,7 +1417,7 @@ fn hovering_any_table_cell_keeps_the_grip_at_the_table_origin_and_moves_the_whol
         .plugin(drag_handle())
         .build()
         .unwrap();
-    let p = |s| Node::text("paragraph", s);
+    let p = |s| Node::textblock("paragraph", s);
     let row = |cells| Node::container("tableRow", cells);
     let table = Node::container(
         "table",
@@ -1287,7 +1494,7 @@ fn a_selected_paragraph_range_can_drop_into_a_table_cell() {
         }))
         .build()
         .unwrap();
-    let [x, a, b] = ["X", "A", "B"].map(|text| Node::text("paragraph", text));
+    let [x, a, b] = ["X", "A", "B"].map(|text| Node::textblock("paragraph", text));
     let row = Node::container(
         "tableRow",
         vec![Node::container("tableCell", vec![x.clone()])],
@@ -1352,13 +1559,16 @@ fn dragging_the_last_task_to_another_list_preserves_the_item_and_removes_the_emp
             "taskItem",
             Attrs::from([("checked".into(), Value::Bool(checked))]),
             gpdoc_core::Content::Blocks(
-                labels.iter().map(|s| Node::text("paragraph", *s)).collect(),
+                labels
+                    .iter()
+                    .map(|s| Node::textblock("paragraph", *s))
+                    .collect(),
             ),
         )
     };
     let list = |items| Node::container("taskList", items);
     let (a, b) = (item(&["A", "C"], true), item(&["B"], false));
-    let tail = Node::text("paragraph", "After the lists");
+    let tail = Node::textblock("paragraph", "After the lists");
     let original = vec![list(vec![a.clone()]), list(vec![b.clone()]), tail.clone()];
     let mut app = TestAppContext::single();
     let (editor, cx) = open_editor(&mut app, &config, DocumentSource::Blocks(original.clone()));
@@ -1408,9 +1618,9 @@ fn box_selection_drags_from_the_margin_and_tracks_scrolling() {
     let mut app = TestAppContext::single();
     let source = DocumentSource::Blocks(
         ["First", "Second", "Third"]
-            .map(|s| Node::text("paragraph", s))
+            .map(|s| Node::textblock("paragraph", s))
             .into_iter()
-            .chain(vec![Node::text("paragraph", "More"); 100])
+            .chain(vec![Node::textblock("paragraph", "More"); 100])
             .collect(),
     );
     // Editing the document must also invalidate cached host views.
@@ -1538,8 +1748,8 @@ fn heading_moves_out_of_a_list_when_the_inner_reorder_is_invalid() {
         .plugin(drag_handle())
         .build()
         .unwrap();
-    let body = Node::text("paragraph", "A");
-    let heading = Node::text("heading", "B");
+    let body = Node::textblock("paragraph", "A");
+    let heading = Node::textblock("heading", "B");
     let item = Node::container("taskItem", vec![body.clone(), heading]);
     let list = Node::container("taskList", vec![item]);
     let mut app = TestAppContext::single();
@@ -1558,9 +1768,15 @@ fn heading_moves_out_of_a_list_when_the_inner_reorder_is_invalid() {
 
 #[test]
 fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
+    use gpui::prelude::*;
+
     let marker = Rc::new(Cell::new(None));
     let config = EditorConfig::builder()
-        .plugin(paragraph())
+        .plugin(paragraph().with_view(|| {
+            gpdoc_plugin_paragraph::paragraph_block(|block, _, _| {
+                div().mx(px(40.)).child(block.content)
+            })
+        }))
         .plugin(ViewPlugin::named("decline").on_block_drop(|_, _: &gpui::ExternalPaths, _, _| None))
         .plugin(ViewPlugin::named("select").on_block_drop(
             |view, _: &gpui::ExternalPaths, targets, _| {
@@ -1577,11 +1793,8 @@ fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
         .build()
         .unwrap();
     let mut app = TestAppContext::single();
-    let (editor, cx) = open_editor(
-        &mut app,
-        &config,
-        DocumentSource::Blocks(vec![Node::text("paragraph", "A"); 180]),
-    );
+    let source = DocumentSource::Blocks(vec![Node::textblock("paragraph", "A"); 180]);
+    let (editor, cx) = open_editor(&mut app, &config, source);
     let row = cx.update(|window, cx| {
         editor.update(cx, |view, _| view.child_bounds(DocPos(6), window).unwrap())
     });
@@ -1595,6 +1808,13 @@ fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
         marker.take().expect("second planner's line").top(),
         row.top()
     );
+
+    let margin = point(row.left() - px(4.), position.y);
+    cx.simulate_event(FileDropEvent::Pending { position: margin });
+    let line = marker.take().expect("line while hovering in the margin");
+    assert_eq!(line.origin, row.origin);
+    assert_eq!(line.size.width, row.size.width);
+    cx.simulate_event(FileDropEvent::Pending { position });
 
     cx.simulate_event(gpui::ScrollWheelEvent {
         position,
@@ -1659,7 +1879,7 @@ fn filtered_block_drop_passes_to_the_next_handler() {
     let (editor, cx) = open_editor(
         &mut app,
         &config,
-        DocumentSource::Blocks(vec![Node::text("paragraph", "A")]),
+        DocumentSource::Blocks(vec![Node::textblock("paragraph", "A")]),
     );
     let position = cx.update(|window, cx| {
         editor.update(cx, |view, _| {

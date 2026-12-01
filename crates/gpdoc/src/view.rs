@@ -134,12 +134,12 @@ pub struct EditorView {
     pub(crate) node_views: std::collections::BTreeMap<String, super::node_view::Renderer>,
     pub(crate) block_drag: Option<gpui::WeakEntity<Option<crate::view_extensions::BlockHover>>>,
     pub(crate) drop_indicator_kind: crate::view_extensions::DropIndicator,
-    pub(crate) behaviors: Vec<std::rc::Rc<dyn super::ViewBehavior>>,
+    pub(crate) behaviors: Vec<std::rc::Rc<dyn crate::view_extensions::InstalledBehavior>>,
     pub(crate) extensions: crate::view_extensions::ViewExtensions,
     media_base_url: Option<url::Url>,
     geometry_dirty: bool,
     dragging: bool,
-    pointer_owner: Option<std::rc::Rc<dyn super::ViewBehavior>>,
+    pointer_owner: Option<std::rc::Rc<dyn crate::view_extensions::InstalledBehavior>>,
     preferred_x: Option<Pixels>,
     caret_edge: CaretEdge,
     pub(crate) scroll: ScrollHandle,
@@ -208,6 +208,13 @@ impl EditorView {
         self.buffer.editor()
     }
 
+    /// Look up an installed GPUI behavior by its concrete type.
+    pub fn behavior<B: super::ViewBehavior + 'static>(&self) -> Option<&B> {
+        self.behaviors
+            .iter()
+            .find_map(|behavior| (behavior.as_ref() as &dyn std::any::Any).downcast_ref())
+    }
+
     /// Run a plugin command from a menu or toolbar. Confirm any preedit before planning the edit.
     pub fn run(
         &mut self,
@@ -239,7 +246,7 @@ impl EditorView {
         if matches!(result, Ok(CommandOutcome::Applied(_)))
             || (had_preedit && !self.buffer.has_preedit())
         {
-            self.edited(Ok(()), window, cx);
+            self.finish_edit(window, cx)?;
         }
         result
     }
@@ -253,6 +260,19 @@ impl EditorView {
         self.apply_node_view_if_accepted(tx, window, cx).map(|_| ())
     }
 
+    /// Apply a pointer-driven layout edit while keeping the current viewport.
+    pub fn apply_node_view_in_place(
+        &mut self,
+        tx: gpdoc_core::Transaction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Error> {
+        if self.apply_node_view_if_accepted(tx, window, cx)? {
+            self.reveal_head = false;
+        }
+        Ok(())
+    }
+
     pub(crate) fn apply_node_view_if_accepted(
         &mut self,
         tx: gpdoc_core::Transaction,
@@ -261,7 +281,7 @@ impl EditorView {
     ) -> Result<bool, Error> {
         let accepted = self.buffer.apply_node_view(tx)?;
         if accepted {
-            self.edited(Ok(()), window, cx);
+            self.finish_edit(window, cx)?;
         }
         Ok(accepted)
     }
@@ -294,7 +314,7 @@ impl EditorView {
         let config = self.editor().config().clone();
         for command in config.shortcuts(&key) {
             match self.run_stored(command, window, cx) {
-                Ok(CommandOutcome::Applied(_)) => {
+                Ok(CommandOutcome::Applied(_) | CommandOutcome::Rejected) => {
                     cx.stop_propagation();
                     break;
                 }
@@ -371,15 +391,21 @@ impl EditorView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let result = self.view_history(redo);
+        let result = self.view_history(redo, cx);
         self.edited(result, window, cx);
     }
 
-    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Err(error) = self.synchronize_session() {
-            eprintln!("gpdoc could not synchronize the editing session: {error}");
-        }
+    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<(), Error> {
+        let result = self.synchronize_session(cx).map(|_| ());
         self.notify_change(window, cx);
+        result
+    }
+
+    fn finish_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<(), Error> {
+        self.preferred_x = None;
+        self.caret_edge = CaretEdge::Leading;
+        self.geometry_dirty = true;
+        self.changed(window, cx)
     }
 
     pub(crate) fn replace_session_editor(&mut self, editor: CoreEditor) -> Result<(), Error> {
@@ -409,10 +435,7 @@ impl EditorView {
     ) {
         match result {
             Ok(()) => {
-                self.preferred_x = None;
-                self.caret_edge = CaretEdge::Leading;
-                self.geometry_dirty = true;
-                self.changed(window, cx);
+                let _ = self.finish_edit(window, cx);
             }
             Err(Error::NoHistory) => {}
             Err(error) => eprintln!("gpdoc could not apply the edit: {error}"),
@@ -430,8 +453,7 @@ impl EditorView {
         self.buffer.select_doc(selection)?;
         self.preferred_x = None;
         self.caret_edge = CaretEdge::Leading;
-        self.changed(window, cx);
-        Ok(())
+        self.changed(window, cx)
     }
 
     /// Set a document selection while preserving the viewport during a pointer gesture.
@@ -468,7 +490,7 @@ impl EditorView {
                 } else {
                     CaretEdge::Leading
                 };
-                self.changed(window, cx);
+                let _ = self.changed(window, cx);
             }
             Err(error) => eprintln!("gpdoc could not select the requested text: {error}"),
         }
@@ -486,7 +508,7 @@ impl EditorView {
         match self.buffer.move_by_grapheme(forward, extend) {
             Ok(()) => {
                 self.caret_edge = CaretEdge::Leading;
-                self.changed(window, cx);
+                let _ = self.changed(window, cx);
             }
             Err(error) => eprintln!("gpdoc could not move the selection: {error}"),
         }
@@ -713,7 +735,7 @@ impl EditorView {
         }
     }
 
-    fn pointer_handlers(&self) -> Vec<std::rc::Rc<dyn super::ViewBehavior>> {
+    fn pointer_handlers(&self) -> Vec<std::rc::Rc<dyn crate::view_extensions::InstalledBehavior>> {
         let mut handlers = self.behaviors.clone();
         if let Some(owner) = &self.pointer_owner
             && let Some(i) = handlers
@@ -777,7 +799,8 @@ impl EditorView {
                 let _ = view.update(cx, |view, cx| view.plugin_key(&event.keystroke, window, cx));
             }
         });
-        self.input_context_listeners = vec![blur, activation, input_source, shortcuts];
+        let appearance = cx.observe_window_appearance(window, |_, _, cx| cx.notify());
+        self.input_context_listeners = vec![blur, activation, input_source, shortcuts, appearance];
     }
 
     fn mouse_up(&mut self, event: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {

@@ -136,7 +136,7 @@ mod tests {
                 .plugin(gpdoc_plugin_paragraph::paragraph())
                 .build()
                 .unwrap(),
-            vec![Node::text("paragraph", "😀 @한글 x@y")],
+            vec![Node::textblock("paragraph", "😀 @한글 x@y")],
         )
         .unwrap();
         let trigger = Trigger::new('@');

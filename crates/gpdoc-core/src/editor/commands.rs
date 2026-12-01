@@ -199,7 +199,8 @@ impl Editor {
         self.apply_command(planned)
     }
 
-    /// Check whether a command applies at the current selection.
+    /// Check whether the command plans a valid transaction in the current context.
+    /// Commit hooks only run on dispatch, so a filter may still reject the command.
     pub fn can<C: Command>(&self, command: C) -> Result<bool, Error> {
         let planned = self.command_context().plan(command)?;
         self.can_apply(planned)
@@ -211,7 +212,7 @@ impl Editor {
         self.apply_command(planned)
     }
 
-    /// Check a stored command against the current document without dispatching it.
+    /// Check a stored command using the same planning rules as [`Editor::can`].
     pub fn can_stored(&self, command: &StoredCommand) -> Result<bool, Error> {
         let planned = self.command_context().plan_stored(command)?;
         self.can_apply(planned)
@@ -224,13 +225,7 @@ impl Editor {
         };
         let mut draft = Draft::new(&self.state);
         ctx.apply_to(&mut draft, tx)?;
-        self.config.accepts(crate::DocumentChange {
-            default_text_block: self.config.default_text_block(),
-            before: Some(self.document()),
-            pasted: None,
-            document: &draft.state.doc,
-            schema: self.schema(),
-        })
+        Ok(true)
     }
 }
 
@@ -255,6 +250,8 @@ impl CommandChain<'_> {
         let Some(draft) = self.editor.command_context().evaluate(self.commands)? else {
             return Ok(CommandOutcome::NotApplicable);
         };
-        self.editor.commit(draft).map(CommandOutcome::Applied)
+        Ok(CommandOutcome::from_commit(
+            self.editor.commit_if_accepted(draft, None)?,
+        ))
     }
 }

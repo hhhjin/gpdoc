@@ -8,9 +8,11 @@ fn mention_suggestion_replaces_text_and_leaves_one_space_after_an_emoji() {
         .build()
         .unwrap();
     let input = "😀 @민수 next";
-    let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", input)])
-            .unwrap();
+    let mut editor = gpdoc_plugin::core::Editor::from_document(
+        &config,
+        vec![Node::textblock("paragraph", input)],
+    )
+    .unwrap();
     let end = "😀 @민수".encode_utf16().count() + 1;
     editor.select(Selection::caret(DocPos(end))).unwrap();
 
@@ -33,6 +35,6 @@ fn mention_suggestion_replaces_text_and_leaves_one_space_after_an_emoji() {
     editor.undo().unwrap();
     assert_eq!(
         editor.document().blocks()[0],
-        Node::text("paragraph", input)
+        Node::textblock("paragraph", input)
     );
 }

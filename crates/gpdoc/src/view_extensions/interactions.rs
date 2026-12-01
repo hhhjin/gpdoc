@@ -2,24 +2,30 @@ use crate::{EditorView, layout::TextLayout};
 use gpdoc_core::{DocPos, Document, Node};
 use gpui::{Bounds, Pixels, Point, Window};
 
-/// A candidate insertion boundary and the horizontal line drawn for it.
+/// A candidate block boundary, its hit geometry, and the insertion indicator.
 #[derive(Clone, Copy, Debug)]
 pub struct BlockDropTarget {
     /// Start of the measured block supplying this edge, or None for a viewport fallback.
     pub block_before: Option<DocPos>,
+    /// Pointer location in window coordinates.
+    pub pointer: Point<Pixels>,
+    /// Allocated block bounds in window coordinates.
+    pub bounds: Bounds<Pixels>,
     pub at: DocPos,
     pub indicator: Bounds<Pixels>,
 }
 
 impl BlockDropTarget {
-    fn edge(before: DocPos, node: &Node, rect: Bounds<Pixels>, y: Pixels) -> Self {
-        let (at, y) = if y < rect.center().y {
+    fn edge(before: DocPos, node: &Node, rect: Bounds<Pixels>, pointer: Point<Pixels>) -> Self {
+        let (at, y) = if pointer.y < rect.center().y {
             (before, rect.top())
         } else {
             (DocPos(before.0 + node.size()), rect.bottom())
         };
         Self {
             block_before: Some(before),
+            pointer,
+            bounds: rect,
             at,
             indicator: Bounds::new(
                 gpui::point(rect.left(), y),
@@ -107,7 +113,8 @@ impl EditorView {
         window: &mut Window,
     ) -> Option<(DocPos, Pixels)> {
         self.geometry(window)?;
-        self.drop_boundary(self.layout.as_ref()?, point)
+        let target = self.drop_boundary(self.layout.as_ref()?, point)?;
+        Some((target.at, target.indicator.top()))
     }
 
     pub(crate) fn drop_indicator(
@@ -161,46 +168,45 @@ impl EditorView {
             if !node.is_leaf() && !node.inline_content() && node.child_count() == 0 {
                 targets.push(BlockDropTarget {
                     block_before: Some(before),
+                    pointer: point,
+                    bounds: rect,
                     at: DocPos(before.0 + 1),
                     indicator: Bounds::new(rect.origin, gpui::size(rect.size.width, gpui::px(2.))),
                 });
             }
-            targets.push(BlockDropTarget::edge(before, node, rect, point.y));
+            targets.push(BlockDropTarget::edge(before, node, rect, point));
             for depth in (1..=pos.depth()).rev() {
                 let before = DocPos(pos.before(depth).expect("ancestor has a boundary"));
                 let node = pos.node(depth);
                 if let Some(rect) = block_bounds(self, layout, before, node) {
-                    targets.push(BlockDropTarget::edge(before, node, rect, point.y));
+                    targets.push(BlockDropTarget::edge(before, node, rect, point));
                 }
             }
-        } else if let Some((at, y)) = self.drop_boundary(layout, point) {
-            targets.push(BlockDropTarget {
-                block_before: None,
-                at,
-                indicator: Bounds::new(
-                    gpui::point(layout.bounds.left(), y),
-                    gpui::size(layout.bounds.size.width, gpui::px(2.)),
-                ),
-            });
+        } else if let Some(target) = self.drop_boundary(layout, point) {
+            targets.push(target);
         }
         targets
     }
 
-    pub(crate) fn drop_boundary(
+    fn drop_boundary(
         &self,
         layout: &TextLayout,
         position: Point<Pixels>,
-    ) -> Option<(DocPos, Pixels)> {
+    ) -> Option<BlockDropTarget> {
         let doc = self.editor().document();
         let mut end = None;
         for (before, node) in blocks(doc) {
             let Some(rect) = block_bounds(self, layout, before, node) else {
                 continue;
             };
-            if position.y < rect.center().y {
-                return Some((before, rect.top()));
+            let target = BlockDropTarget {
+                block_before: None,
+                ..BlockDropTarget::edge(before, node, rect, position)
+            };
+            if target.at == before {
+                return Some(target);
             }
-            end = Some((DocPos(before.0 + node.size()), rect.bottom()));
+            end = Some(target);
         }
         end
     }

@@ -7,13 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-code-block-lowlight-v0.1.0...gpdoc-plugin-code-block-lowlight-v0.2.0) - 2026-11-25
+## [0.1.0](https://github.com/hhhjin/gpdoc/releases/tag/gpdoc-plugin-columns-v0.1.0) - 2026-12-01
 
 ### Added
 
+- *(docs)* publish Markdown pages and an llms.txt index
+- *(columns)* [**breaking**] add editable, resizable column layouts
 - *(plugins)* [**breaking**] support typed shortcut, rule, and hook customization
-## Unreleased
 
-## 0.1.0
+### Other
 
-- Initial release.
+- Initial commit

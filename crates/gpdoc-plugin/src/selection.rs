@@ -37,17 +37,56 @@ pub fn path_at(mut nodes: &[Node], pos: DocPos) -> Vec<Located<'_>> {
     path
 }
 
-// Deepest sibling range covering the selection. A node selection always covers exactly that node.
-pub fn selected_blocks(editor: CommandContext<'_>) -> Vec<Located<'_>> {
+/// Blocks overlapping the selection's content ranges, in document order, including ancestors.
+/// Each block appears once. A gap cursor covers no blocks.
+pub fn blocks_in_selection(ctx: CommandContext<'_>) -> impl Iterator<Item = Located<'_>> {
+    let doc = ctx.document();
+    let selection = ctx.selection();
+    let ranges = selection.ranges(doc);
+    let mut remaining = 0;
+    let end = match selection {
+        Selection::Gap { .. } => 0,
+        _ => ranges.last().map_or(0, |r| r.end.0),
+    };
+    doc.iter_blocks()
+        .take_while(move |(before, _)| before.0 < end)
+        .filter_map(move |(before, node)| {
+            while ranges.get(remaining).is_some_and(|r| r.end <= before) {
+                remaining += 1;
+            }
+            let range = ranges.get(remaining)?;
+            (range.start.0 < before.0 + node.size()).then_some(Located {
+                before: before.0,
+                node,
+            })
+        })
+}
+
+/// Deepest consecutive sibling blocks for a structural command. A custom selection
+/// can wrap a single range of complete siblings, such as the contents of one table cell.
+pub fn selected_siblings(editor: CommandContext<'_>) -> Vec<Located<'_>> {
     let doc = editor.document();
     let (from, to) = match editor.selection() {
         Selection::Gap { .. } => return vec![],
-        Selection::NodeRange { anchor, head } => {
+        Selection::NodeRange { .. } | Selection::Custom { .. } => {
+            let ranges = editor.selection().ranges(doc);
+            let (Some(first), Some(last)) = (ranges.first(), ranges.last()) else {
+                return vec![];
+            };
+            if ranges.windows(2).any(|pair| pair[0].end != pair[1].start) {
+                return vec![];
+            }
+            let (Ok(start), Ok(end)) = (doc.resolve(first.start), doc.resolve(last.end)) else {
+                return vec![];
+            };
+            if !start.same_parent(&end) || start.parent().inline_content() {
+                return vec![];
+            }
             let mut selected = Vec::new();
-            let mut before = anchor.min(head);
-            while before < anchor.max(head) {
+            let mut before = first.start;
+            while before < last.end {
                 let Some(node) = doc.node_at(before) else {
-                    break;
+                    return vec![];
                 };
                 selected.push(Located {
                     before: before.0,
@@ -57,12 +96,11 @@ pub fn selected_blocks(editor: CommandContext<'_>) -> Vec<Located<'_>> {
             }
             return selected;
         }
-        Selection::Custom { anchor, head, .. } | Selection::Text { anchor, head } => {
-            (anchor.min(head), anchor.max(head))
-        }
+        Selection::Text { anchor, head } => (anchor.min(head), anchor.max(head)),
         Selection::Node { before } => {
             return doc
                 .node_at(before)
+                .filter(|node| !node.is_inline())
                 .map(|node| Located {
                     before: before.0,
                     node,

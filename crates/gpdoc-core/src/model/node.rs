@@ -212,7 +212,8 @@ impl Node {
         }
     }
 
-    pub fn text(kind: impl Into<String>, text: impl Into<String>) -> Self {
+    /// Create a text block containing plain text. An empty string creates an empty block.
+    pub fn textblock(kind: impl Into<String>, text: impl Into<String>) -> Self {
         let text = text.into();
         let children = if text.is_empty() {
             vec![]

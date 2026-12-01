@@ -203,9 +203,11 @@ fn plugin_leaf_next_to_emoji_survives_edits_and_prosemirror_json() {
         .plugin(mention())
         .build()
         .unwrap();
-    let mut editor =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "😀!")])
-            .unwrap();
+    let mut editor = gpdoc_plugin::core::Editor::from_document(
+        &config,
+        vec![Node::textblock("paragraph", "😀!")],
+    )
+    .unwrap();
     let mention = Node::leaf(
         "mention",
         Attrs::from([("id".into(), Value::String("minsu".into()))]),
@@ -250,7 +252,10 @@ fn plugin_leaf_next_to_emoji_survives_edits_and_prosemirror_json() {
 
     let mut joined = gpdoc_plugin::core::Editor::from_document(
         &config,
-        vec![Node::text("paragraph", "A1"), Node::text("paragraph", "2B")],
+        vec![
+            Node::textblock("paragraph", "A1"),
+            Node::textblock("paragraph", "2B"),
+        ],
     )
     .unwrap();
     joined
@@ -270,7 +275,7 @@ fn plugin_leaf_next_to_emoji_survives_edits_and_prosemirror_json() {
     assert_eq!(joined.selection(), Selection::caret(DocPos(3)));
 
     let mut code =
-        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("codeBlock", "")])
+        gpdoc_plugin::core::Editor::from_document(&config, vec![Node::textblock("codeBlock", "")])
             .unwrap();
     let mut insert = code.transaction();
     insert.push(Edit::ReplaceInline {

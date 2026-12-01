@@ -79,11 +79,11 @@ To wrap the body as well, call `.wrap_node("detailsContent", ...)` on the view r
 ```rust
 use gpdoc::{Editor, Node};
 
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "The full change log.")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "The full change log.")])?;
 editor.run(gpdoc_plugin_details::Set)?;
 editor.insert_text("Release details")?;
 
-let summary = Node::text("detailsSummary", "Release details");
+let summary = Node::textblock("detailsSummary", "Release details");
 assert!(editor.document().iter_nodes().any(|(_, node)| *node == summary));
 ```
 

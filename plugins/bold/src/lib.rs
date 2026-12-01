@@ -119,9 +119,11 @@ mod tests {
             .plugin(bold())
             .build()
             .unwrap();
-        let mut editor =
-            gpdoc_plugin::core::Editor::from_document(&config, vec![Node::text("paragraph", "")])
-                .unwrap();
+        let mut editor = gpdoc_plugin::core::Editor::from_document(
+            &config,
+            vec![Node::textblock("paragraph", "")],
+        )
+        .unwrap();
         editor
             .paste_text("**first** and __second__\n**😀**")
             .unwrap();
@@ -133,6 +135,9 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(bold_text, ["first", "second", "😀"]);
         editor.undo().unwrap();
-        assert_eq!(editor.document().blocks(), [Node::text("paragraph", "")]);
+        assert_eq!(
+            editor.document().blocks(),
+            [Node::textblock("paragraph", "")]
+        );
     }
 }

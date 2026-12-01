@@ -33,11 +33,11 @@ let config = EditorConfig::builder()
     .plugin(typography(Default::default()))
     .build()
     .expect("configure editor");
-let mut editor = Editor::from_document(&config, vec![Node::text("paragraph", "")])?;
+let mut editor = Editor::from_document(&config, vec![Node::textblock("paragraph", "")])?;
 for _ in 0..3 {
 	editor.insert_text(".")?;
 }
-assert_eq!(editor.document().blocks(), [Node::text("paragraph", "…")]);
+assert_eq!(editor.document().blocks(), [Node::textblock("paragraph", "…")]);
 ```
 
 ## Settings

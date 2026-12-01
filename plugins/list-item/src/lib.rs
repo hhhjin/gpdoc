@@ -3,7 +3,7 @@ use gpdoc_plugin::prelude::{
     AttrSpecs, Attrs, CommandContext, Content, ContentRef, DocPos, Edit, Error, InputRuleContext,
     Node, NodeSpec, Plugin, PluginSpec, Selection, Transaction, Value, unit_command,
 };
-use gpdoc_plugin::selection::{Located, children_at, path_at, selected_blocks};
+use gpdoc_plugin::selection::{Located, children_at, path_at, selected_siblings};
 use std::ops::Range;
 
 const LIST_ITEM: &str = "listItem";
@@ -66,7 +66,7 @@ pub fn wrap_list(
     item_kind: &str,
     args: &Attrs,
 ) -> Result<Option<Transaction>, Error> {
-    let blocks = selected_blocks(editor);
+    let blocks = selected_siblings(editor);
     if blocks.is_empty() || blocks.iter().any(|b| b.node.kind != "paragraph") {
         return Ok(None);
     }
@@ -205,11 +205,33 @@ pub fn lift_item(
     Ok(Some(editor.one_step(Edit::Boundaries(edits))))
 }
 
+fn list_selection_range(ctx: CommandContext<'_>) -> Option<Range<DocPos>> {
+    if let Selection::Custom { .. } = ctx.selection() {
+        let blocks = selected_siblings(ctx);
+        let first = blocks.first()?;
+        let last = blocks.last()?;
+        let is_list = |block: &Located<'_>| {
+            ctx.schema()
+                .node_type(block.node.kind())
+                .is_some_and(|ty| ty.in_group("list"))
+        };
+        // Locate the first and last direct items of a fully selected list.
+        let start = first.before + usize::from(is_list(first));
+        let end = if is_list(last) {
+            last.end() - 1 - last.node.content.children().last()?.size()
+        } else {
+            last.before
+        };
+        return Some(DocPos(start)..DocPos(end));
+    }
+    Some(ctx.selection().bounds(ctx.document()))
+}
+
 pub fn selected_item<'a>(
     editor: CommandContext<'a>,
     item_kind: &str,
 ) -> Option<(Located<'a>, Located<'a>)> {
-    let range = editor.selection().bounds(editor.document());
+    let range = list_selection_range(editor)?;
     let (from, to) = if matches!(editor.selection(), Selection::Node { .. }) {
         (range.start, range.start)
     } else {
@@ -240,7 +262,9 @@ pub fn toggle_list(
     attrs: &Attrs,
 ) -> Result<Option<Transaction>, Error> {
     let doc = editor.document();
-    let range = editor.selection().bounds(doc);
+    let Some(range) = list_selection_range(editor) else {
+        return Ok(None);
+    };
     let nearest = |position| {
         let path = path_at(doc.blocks(), position);
         path.windows(2)

@@ -70,7 +70,7 @@ fn quote_view() -> ViewPlugin {
 ```rust
 use gpdoc::{Editor, Node};
 
-let paragraph = Node::text("paragraph", "The launch is on Friday.");
+let paragraph = Node::textblock("paragraph", "The launch is on Friday.");
 let mut editor = Editor::from_document(&config, vec![paragraph.clone()])?;
 
 editor.run(gpdoc_plugin_blockquote::Set)?;

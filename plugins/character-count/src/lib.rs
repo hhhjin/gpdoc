@@ -165,8 +165,8 @@ mod tests {
         let mut editor = gpdoc_plugin::core::Editor::from_document(
             &config,
             vec![
-                Node::text("paragraph", "two 😀"),
-                Node::text("paragraph", "x"),
+                Node::textblock("paragraph", "two 😀"),
+                Node::textblock("paragraph", "x"),
             ],
         )
         .unwrap();
@@ -177,21 +177,24 @@ mod tests {
         assert_eq!(editor.revision(), 0);
         let truncated = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "😀123456")],
+            vec![Node::textblock("paragraph", "😀123456")],
         )
         .unwrap();
         assert_eq!(characters(truncated.document(), CountMode::TextSize), 6);
         let mut pasted = gpdoc_plugin::core::Editor::from_document(
             &config,
-            vec![Node::text("paragraph", "abc")],
+            vec![Node::textblock("paragraph", "abc")],
         )
         .unwrap();
         pasted.paste_text("xy😀!").unwrap();
         assert_eq!(
             pasted.document().blocks(),
-            [Node::text("paragraph", "xy😀abc")]
+            [Node::textblock("paragraph", "xy😀abc")]
         );
         pasted.undo().unwrap();
-        assert_eq!(pasted.document().blocks(), [Node::text("paragraph", "abc")]);
+        assert_eq!(
+            pasted.document().blocks(),
+            [Node::textblock("paragraph", "abc")]
+        );
     }
 }

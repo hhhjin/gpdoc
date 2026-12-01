@@ -2,6 +2,7 @@
 #[cfg(feature = "gpui")]
 use gpdoc_plugin::core::TextAlignment;
 use gpdoc_plugin::prelude::*;
+use gpdoc_plugin::selection::{Located, blocks_in_selection};
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]
@@ -145,32 +146,17 @@ fn update(
         }
         Value::String(value)
     };
-    let bounds = ctx.selection().bounds(ctx.document());
-    let (from, to) = (bounds.start.0, bounds.end.0);
-    let blocks: Vec<_> = ctx
-        .document()
-        .iter_blocks()
-        .take_while(|(before, _)| before.0 < to)
-        .filter(|(before, node)| before.0 + node.size() > from && types.contains(&node.kind))
+    let blocks: Vec<_> = blocks_in_selection(ctx)
+        .filter(|block| types.contains(&block.node.kind))
         .collect();
     if blocks.is_empty() {
         return Ok(None);
     }
-    let active_len: usize = blocks
-        .iter()
-        .filter(|(_, node)| node.attrs.get("textAlign") == Some(&value))
-        .map(|(pos, node)| to.min(pos.0 + node.size()) - from.max(pos.0))
-        .sum();
-    let reset = change == Change::Toggle
-        && if from == to {
-            blocks
-                .iter()
-                .any(|(_, node)| node.attrs.get("textAlign") == Some(&value))
-        } else {
-            active_len >= to - from
-        };
+    let reset = change == Change::Toggle && alignment_covers_selection(ctx, &blocks, &value);
     let mut tx = ctx.transaction();
-    for (pos, block) in blocks {
+    for located in blocks {
+        let pos = DocPos(located.before);
+        let block = located.node;
         let mut attrs = block.attrs.clone();
         attrs.insert(
             "textAlign".into(),
@@ -187,6 +173,38 @@ fn update(
         });
     }
     Ok(Some(tx))
+}
+
+fn alignment_covers_selection(
+    ctx: CommandContext<'_>,
+    blocks: &[Located<'_>],
+    value: &Value,
+) -> bool {
+    let mut active = blocks
+        .iter()
+        .filter(|b| b.node.attrs.get("textAlign") == Some(value))
+        .peekable();
+    for range in ctx.selection().ranges(ctx.document()) {
+        let mut covered = range.start.0;
+        loop {
+            let Some(block) = active.peek() else {
+                return false;
+            };
+            if block.end() <= covered {
+                active.next();
+                continue;
+            }
+            if block.before > covered || (range.is_empty() && block.before == covered) {
+                return false;
+            }
+            if block.end() >= range.end.0 {
+                break;
+            }
+            covered = block.end();
+            active.next();
+        }
+    }
+    true
 }
 
 #[cfg(test)]
@@ -208,7 +226,7 @@ mod tests {
                 .plugin(gpdoc_plugin_paragraph::paragraph())
                 .build()
                 .unwrap(),
-            vec![Node::text("paragraph", "text")],
+            vec![Node::textblock("paragraph", "text")],
         )
         .unwrap();
         for (value, expected) in [("left", "center"), ("right", "right"), ("right", "center")] {

@@ -19,7 +19,7 @@ fn main() {
         measure(
             cx,
             config,
-            vec![Node::text("paragraph", text)],
+            vec![Node::textblock("paragraph", text)],
             text,
             offsets,
         )
@@ -144,8 +144,8 @@ fn main() {
         let mut editor = gpdoc::Editor::from_document(
             &config,
             vec![
-                Node::text("paragraph", "AA"),
-                Node::text("paragraph", "next"),
+                Node::textblock("paragraph", "AA"),
+                Node::textblock("paragraph", "next"),
             ],
         )
         .unwrap();
@@ -190,7 +190,7 @@ fn main() {
         let image_points = measure(
             cx,
             &config,
-            vec![media, Node::text("paragraph", "tail")],
+            vec![media, Node::textblock("paragraph", "tail")],
             "image with declared width and height",
             [0, 3, 4],
         );
@@ -208,8 +208,8 @@ fn main() {
         let mut editor = gpdoc::Editor::from_document(
             &config,
             vec![
-                Node::text("paragraph", "東京"),
-                Node::text("paragraph", "次"),
+                Node::textblock("paragraph", "東京"),
+                Node::textblock("paragraph", "次"),
             ],
         )
         .unwrap();
@@ -235,8 +235,8 @@ fn main() {
             cx,
             &config,
             vec![
-                Node::text("paragraph", "東京"),
-                Node::text("paragraph", "次"),
+                Node::textblock("paragraph", "東京"),
+                Node::textblock("paragraph", "次"),
             ],
             "unannotated base",
             [0, 2, 3],

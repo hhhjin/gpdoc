@@ -5,7 +5,8 @@ extern crate gpui_browser as gpui;
 pub use gpdoc_core::key;
 pub use gpdoc_core::{
     Attrs, Command, CommandOutcome, DocPos, Document, Edit, Editor, Error, JsonError, Mark, Node,
-    OpenJsonError, Selection, Shortcut, Step, StoredCommand, SyntaxToken, Value,
+    OpenJsonError, Selection, Shortcut, Step, StoredCommand, SyntaxKind, SyntaxPalette,
+    SyntaxToken, Value,
 };
 
 mod config;
@@ -32,9 +33,9 @@ mod view_extensions;
 pub use {
     fold::{Fold, FoldControl, FoldRegion, FoldSpec},
     gpui_api::paint_label,
-    layout::{ChildWrapper, EditableChild},
+    layout::{BlockPreview, ChildWrapper, EditableChild},
     node_view::{BlockRenderer, EditableBlock, NodeView, editable_block},
-    session::{EditSession, SessionUpdate},
+    session::{EditSession, SessionSyncFailed, SessionUpdate},
     view::{EditorSurface, EditorView, primary_pressed},
     view_extensions::{
         AnchoredElement, BlockDropTarget, DecorationFrame, DocumentSource, EditorPlugin, OpenError,

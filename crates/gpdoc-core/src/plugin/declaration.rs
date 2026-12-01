@@ -190,6 +190,8 @@ impl<S> PluginSpec<'_, S> {
         self.plugin.registration.register_metadata(value);
     }
 
+    /// Plan a transaction from the supplied context. Hosts may call the handler repeatedly
+    /// to check availability; keep external state changes out of the handler.
     pub fn command<C: Command>(
         &mut self,
         run: impl Fn(CommandContext<'_>, C) -> CommandResult + Send + Sync + 'static,
@@ -286,6 +288,14 @@ impl<S> PluginSpec<'_, S> {
         self.plugin.declarations.push(Declaration::DragHandle(
             owner.into(),
             DragHandleScope::Children(children.into_iter().map(Into::into).collect()),
+        ));
+    }
+
+    /// Leave the container without a grip while resolving its descendants normally.
+    pub fn drag_handles_in_children(&mut self, container: impl Into<String>) {
+        self.plugin.declarations.push(Declaration::DragHandle(
+            container.into(),
+            DragHandleScope::DescendantsOnly,
         ));
     }
 

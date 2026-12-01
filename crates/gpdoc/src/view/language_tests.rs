@@ -21,7 +21,8 @@ fn config(declare: impl FnOnce(&mut PluginSpec)) -> EditorConfigBuilder {
 fn buffer(text: &str) -> InputBuffer {
     let config = EditorConfig::default();
     InputBuffer::open(
-        gpdoc_core::Editor::from_document(&config, vec![Node::text("paragraph", text)]).unwrap(),
+        gpdoc_core::Editor::from_document(&config, vec![Node::textblock("paragraph", text)])
+            .unwrap(),
     )
     .unwrap()
 }
@@ -154,7 +155,7 @@ fn ime_replacement_keeps_explicit_marks_between_plain_characters() {
         &config(|p| p.mark(MarkSpec::new("emphasis")))
             .build()
             .unwrap(),
-        vec![Node::text("paragraph", "ab")],
+        vec![Node::textblock("paragraph", "ab")],
     )
     .unwrap();
     let mut input = InputBuffer::open(editor).unwrap();
@@ -202,9 +203,9 @@ fn break_and_divider_have_separate_native_rows_and_document_positions() {
     let editor = gpdoc_core::Editor::from_document(
         &config,
         vec![
-            Node::text("paragraph", "A😀"),
+            Node::textblock("paragraph", "A😀"),
             Node::leaf("divider", Attrs::new()),
-            Node::text("paragraph", "B"),
+            Node::textblock("paragraph", "B"),
         ],
     )
     .unwrap();
