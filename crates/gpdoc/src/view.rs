@@ -134,12 +134,12 @@ pub struct EditorView {
     pub(crate) node_views: std::collections::BTreeMap<String, super::node_view::Renderer>,
     pub(crate) block_drag: Option<gpui::WeakEntity<Option<crate::view_extensions::BlockHover>>>,
     pub(crate) drop_indicator_kind: crate::view_extensions::DropIndicator,
-    pub(crate) behaviors: Vec<std::rc::Rc<dyn super::ViewBehavior>>,
+    pub(crate) behaviors: Vec<std::rc::Rc<dyn crate::view_extensions::InstalledBehavior>>,
     pub(crate) extensions: crate::view_extensions::ViewExtensions,
     media_base_url: Option<url::Url>,
     geometry_dirty: bool,
     dragging: bool,
-    pointer_owner: Option<std::rc::Rc<dyn super::ViewBehavior>>,
+    pointer_owner: Option<std::rc::Rc<dyn crate::view_extensions::InstalledBehavior>>,
     preferred_x: Option<Pixels>,
     caret_edge: CaretEdge,
     pub(crate) scroll: ScrollHandle,
@@ -208,6 +208,13 @@ impl EditorView {
         self.buffer.editor()
     }
 
+    /// Look up an installed GPUI behavior by its concrete type.
+    pub fn behavior<B: super::ViewBehavior + 'static>(&self) -> Option<&B> {
+        self.behaviors
+            .iter()
+            .find_map(|behavior| (behavior.as_ref() as &dyn std::any::Any).downcast_ref())
+    }
+
     /// Run a plugin command from a menu or toolbar. Confirm any preedit before planning the edit.
     pub fn run(
         &mut self,
@@ -251,6 +258,19 @@ impl EditorView {
         cx: &mut Context<Self>,
     ) -> Result<(), Error> {
         self.apply_node_view_if_accepted(tx, window, cx).map(|_| ())
+    }
+
+    /// Apply a pointer-driven layout edit while keeping the current viewport.
+    pub fn apply_node_view_in_place(
+        &mut self,
+        tx: gpdoc_core::Transaction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Error> {
+        if self.apply_node_view_if_accepted(tx, window, cx)? {
+            self.reveal_head = false;
+        }
+        Ok(())
     }
 
     pub(crate) fn apply_node_view_if_accepted(
@@ -715,7 +735,7 @@ impl EditorView {
         }
     }
 
-    fn pointer_handlers(&self) -> Vec<std::rc::Rc<dyn super::ViewBehavior>> {
+    fn pointer_handlers(&self) -> Vec<std::rc::Rc<dyn crate::view_extensions::InstalledBehavior>> {
         let mut handlers = self.behaviors.clone();
         if let Some(owner) = &self.pointer_owner
             && let Some(i) = handlers

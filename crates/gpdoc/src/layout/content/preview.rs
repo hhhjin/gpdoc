@@ -46,12 +46,7 @@ pub struct BlockPreview {
 
 impl BlockPreview {
     /// Capture consecutive measured siblings in the current document.
-    pub fn new(
-        entity: &Entity<EditorView>,
-        range: Range<DocPos>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Option<Self> {
+    pub fn new(entity: &Entity<EditorView>, range: Range<DocPos>, cx: &App) -> Option<Self> {
         let view = entity.read(cx);
         let layout = view.layout.as_ref()?;
         let doc = view.editor().document();
@@ -88,7 +83,13 @@ impl BlockPreview {
             document_width: layout.bounds.size.width,
             roots,
             source: Rc::new(TextSource::read(&view.buffer)),
-            images: Rc::new(images::load(entity, window, cx)),
+            // All text sections in a frame share its resolved image set. A drag
+            // starts during input dispatch, outside GPUI's asset-loading context.
+            images: layout
+                .sections
+                .first()
+                .map(|section| section.typography.images.clone())
+                .unwrap_or_default(),
         })
     }
 

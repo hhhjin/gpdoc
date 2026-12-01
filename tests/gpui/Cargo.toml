@@ -20,6 +20,7 @@ gpdoc-plugin-bold = { workspace = true, default-features = true }
 gpdoc-plugin-bubble-menu.workspace = true
 gpdoc-plugin-collaboration = { workspace = true, default-features = true }
 gpdoc-plugin-collaboration-caret = { workspace = true, default-features = true }
+gpdoc-plugin-columns = { workspace = true, default-features = true }
 gpdoc-plugin-details = { workspace = true, default-features = true }
 gpdoc-plugin-drag-handle.workspace = true
 gpdoc-plugin-drop-cursor.workspace = true

@@ -32,7 +32,7 @@ let config = gpdoc::EditorConfig::builder()
 
 ## Paint a custom drop cursor
 
-To draw a blue line with rounded ends, pass your own paint function to `with_view`. The editor supplies the marker bounds in window coordinates. A block drop gets a horizontal line, and a text drop gets a vertical caret.
+To draw a blue line with rounded ends, pass your own paint function to `with_view`. The editor supplies the marker bounds in window coordinates. A block drop above or below another block gets a horizontal line. A side drop that creates a column gets a vertical line. A text drop gets a caret at the insertion point. See [Columns](/docs/plugins/structure/columns/#drag-and-drop).
 
 ```rust
 use gpdoc_plugin_drop_cursor::drop_cursor;

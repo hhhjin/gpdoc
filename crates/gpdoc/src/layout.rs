@@ -821,7 +821,11 @@ fn paint_section(
             selection,
             gpdoc_core::Selection::Text { .. } | gpdoc_core::Selection::Node { .. }
         );
-    if native_selection && anchor != head {
+    let selected_block = match selection {
+        gpdoc_core::Selection::Node { before } => document.and_then(|doc| doc.child_bounds(before)),
+        _ => None,
+    };
+    if native_selection && (anchor != head || selected_block.is_some()) {
         let selection_color = view
             .behaviors
             .iter()
@@ -834,8 +838,14 @@ fn paint_section(
                 }
                 .into()
             });
-        for rect in layout.rects(anchor.min(head)..anchor.max(head)) {
-            window.paint_quad(fill(rect, selection_color));
+        if let Some(block) = selected_block {
+            if block.intersects(&bounds) {
+                window.paint_quad(fill(block.intersect(&bounds), selection_color));
+            }
+        } else {
+            for rect in layout.rects(anchor.min(head)..anchor.max(head)) {
+                window.paint_quad(fill(rect, selection_color));
+            }
         }
     }
     let dividers = view.buffer.dividers();

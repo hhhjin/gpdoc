@@ -130,7 +130,10 @@ pub trait ViewBehavior {
     }
 }
 
-pub(crate) type BehaviorFactory = Rc<dyn Fn() -> Rc<dyn ViewBehavior>>;
+pub(crate) trait InstalledBehavior: ViewBehavior + std::any::Any {}
+impl<B: ViewBehavior + 'static> InstalledBehavior for B {}
+
+pub(crate) type BehaviorFactory = Rc<dyn Fn() -> Rc<dyn InstalledBehavior>>;
 
 type Surface = gpui::Stateful<gpui::Div>;
 pub(crate) type SurfaceHandler = Rc<dyn Fn(Surface, &mut Context<EditorView>) -> Surface>;

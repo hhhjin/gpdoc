@@ -1,0 +1,25 @@
+[package]
+name = "gpdoc-plugin-columns"
+version = "0.1.0"
+edition.workspace = true
+documentation.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "Editable column layouts for the gpdoc rich-text editor"
+
+[dependencies]
+gpdoc = { workspace = true, features = ["gpui"], optional = true }
+gpdoc-plugin-drag-handle = { workspace = true, optional = true }
+gpdoc-plugin.workspace = true
+
+[features]
+default = ["gpui"]
+gpui = ["dep:gpdoc", "dep:gpdoc-plugin-drag-handle", "dep:gpui", "dep:gpui-browser"]
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+gpui = { workspace = true, optional = true }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui-browser = { workspace = true, optional = true }

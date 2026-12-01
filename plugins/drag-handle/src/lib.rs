@@ -10,6 +10,7 @@ use gpui::{
 };
 #[cfg(target_family = "wasm")]
 use gpui_browser as gpui;
+pub use movement::{BlockDragLayout, BlockPlacement};
 use std::{cell::Cell, ops::Range, rc::Rc};
 
 /// Configure the native drag gesture for document blocks.
@@ -95,9 +96,18 @@ impl<E: IntoElement> From<E> for DragPreviewPlacement {
 type PreviewRenderer = Rc<dyn Fn(DragPreviewSlot, &mut Window, &mut App) -> DragPreviewPlacement>;
 type Renderer = Rc<dyn Fn(DragHandleSlot, &mut Window, &mut App) -> AnyElement>;
 
-/// Display the same grip glyph in the gutter and in the native drag preview.
+/// Draw a six-dot grip in the gutter and in the drag preview.
 pub fn block_grip(_: DragHandleSlot, _: &mut Window, _: &mut App) -> gpui::Div {
-    div().child("⠿")
+    let dot = || div().size(px(3.)).rounded_full().bg(gpui::rgb(0x9b9a97));
+    div()
+        .w(px(16.))
+        .h(px(24.))
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(px(2.))
+        .children((0..3).map(|_| div().flex().gap(px(2.)).child(dot()).child(dot())))
 }
 
 impl From<DragHandle> for gpdoc::EditorPlugin {
@@ -107,6 +117,12 @@ impl From<DragHandle> for gpdoc::EditorPlugin {
 }
 
 impl DragHandle {
+    /// Width to reserve for an installed grip, or zero when the view has no drag handle.
+    pub fn installed_gutter_width(view: &EditorView) -> Pixels {
+        view.behavior::<GutterHandle>()
+            .map_or(px(0.), |handle| handle.options.size.width)
+    }
+
     /// Set the width of the document gutter and the grip hitbox (default 20px).
     pub fn gutter_width(mut self, width: Pixels) -> Self {
         self.size.width = width.max(px(0.));
@@ -143,7 +159,19 @@ impl DragHandle {
             active: Cell::new(None),
             grab_offset: Cell::default(),
         })
-        .wrap_blocks(move |_, body, _, _| div().pl(size.width).min_h(size.height).child(body))
+        .wrap_blocks(move |block, body, _, cx| {
+            let supplies_gutters = block
+                .view
+                .read(cx)
+                .editor()
+                .config()
+                .plugin_data::<BlockDragLayout>()
+                .any(|(_, layout)| block.node.kind == layout.container_node);
+            div()
+                .when(!supplies_gutters, |el| el.pl(size.width))
+                .min_h(size.height)
+                .child(body)
+        })
         .on_block_drop(move |view, drag, targets, cx| {
             move_blocks(view, drag, targets, size.width, cx)
         })
@@ -188,9 +216,22 @@ impl GutterHandle {
         if let Some(grip) = active
             && (hit.0..hit.0 + doc.node_at(hit)?.size()).contains(&grip.owner.0)
         {
-            return Some((root, grip.owner));
+            return Some((grip.root, grip.owner));
         }
-        Some((root, editor.config().drag_handle_owner(&path)?))
+        let owner = editor.config().drag_handle_owner(&path)?;
+        let owner_path = doc.resolve(owner).ok()?;
+        let gutter = (1..=owner_path.depth())
+            .rev()
+            .find(|&depth| {
+                editor
+                    .config()
+                    .plugin_data::<BlockDragLayout>()
+                    .any(|(_, layout)| owner_path.node(depth).kind == layout.gutter_node)
+            })
+            .and_then(|depth| owner_path.before(depth).ok())
+            .map(DocPos)
+            .unwrap_or(root);
+        Some((gutter, owner))
     }
 
     fn grip(&self, frame: &ViewFrame<'_>, mouse: Point<Pixels>, cx: &App) -> Option<ActiveGrip> {
@@ -263,6 +304,7 @@ impl ViewBehavior for GutterHandle {
         let grip = grip?;
         let view = frame.view.clone();
         let drag = BlockDrag::new(&view, grip.owner, self.render.clone(), cx);
+        let selection = drag.selection;
         let gesture = self.clone();
         let text_style = window.text_style().subtract(&Default::default());
         let handle = div()
@@ -272,11 +314,11 @@ impl ViewBehavior for GutterHandle {
             .h(self.options.size.height)
             .cursor_move()
             .child(drag.render_part(DragHandlePart::Grip, window, cx))
-            .on_drag(drag, move |drag, cursor_offset, window, cx| {
+            .on_drag(drag, move |drag, cursor_offset, _, cx| {
                 let range = drag
                     .selection
                     .bounds(drag.editor.read(cx).editor().document());
-                let blocks = BlockPreview::new(&drag.editor, range, window, cx);
+                let blocks = BlockPreview::new(&drag.editor, range, cx);
                 cx.new(|_| DragPreview {
                     drag: drag.clone(),
                     blocks,
@@ -286,6 +328,14 @@ impl ViewBehavior for GutterHandle {
                     text_style: text_style.clone(),
                 })
             });
+        let editor = view.clone();
+        let handle = handle.on_click(move |_, window, cx| {
+            editor.update(cx, |view, cx| {
+                if let Err(error) = view.select_document_in_place(selection, window, cx) {
+                    eprintln!("Failed to select clicked blocks: {error}");
+                }
+            });
+        });
         let handle = div()
             .on_mouse_down(MouseButton::Left, move |event, window, cx| {
                 self.grab_offset.set(event.position - grip.approach.origin);
@@ -397,8 +447,10 @@ fn move_blocks(
         return None;
     }
     let editor = view.editor();
-    let (mut target, tx) = movement::plan(editor, drag.selection, targets)?;
-    if editor.document().resolve(target.at).ok()?.depth() == 0 {
+    let (mut target, tx) = movement::plan(editor, drag.selection, targets, gutter_width)?;
+    if target.indicator.size.width > target.indicator.size.height
+        && editor.document().resolve(target.at).ok()?.depth() == 0
+    {
         let inset = gutter_width.min(target.indicator.size.width);
         target.indicator.origin.x += inset;
         target.indicator.size.width -= inset;

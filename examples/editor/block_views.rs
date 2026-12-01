@@ -42,18 +42,9 @@ pub fn block_spacing() -> ViewPlugin {
     })
 }
 
-pub fn drag_handle() -> ViewPlugin {
-    gpdoc_plugin_drag_handle::drag_handle().with_view(|_, _, _| {
-        let dot = || div().size(px(3.)).rounded_full().bg(rgb(0x9b9a97));
-        div()
-            .w(px(16.))
-            .h(px(24.))
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .gap(px(2.))
-            .children((0..3).map(|_| div().flex().gap(px(2.)).child(dot()).child(dot())))
+pub fn columns() -> ViewPlugin {
+    gpdoc_plugin_columns::column_layout(|track, _, _| {
+        track.divider(div().border_r_1().border_color(rgb(0xd4d4d4)))
     })
 }
 

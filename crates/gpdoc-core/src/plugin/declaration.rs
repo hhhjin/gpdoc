@@ -291,6 +291,14 @@ impl<S> PluginSpec<'_, S> {
         ));
     }
 
+    /// Leave the container without a grip while resolving its descendants normally.
+    pub fn drag_handles_in_children(&mut self, container: impl Into<String>) {
+        self.plugin.declarations.push(Declaration::DragHandle(
+            container.into(),
+            DragHandleScope::DescendantsOnly,
+        ));
+    }
+
     /// Use the owner's drag handle everywhere inside this block, at any nesting depth.
     pub fn drag_handle_for_subtree(&mut self, owner: impl Into<String>) {
         self.plugin.declarations.push(Declaration::DragHandle(

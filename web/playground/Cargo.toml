@@ -32,6 +32,7 @@ gpdoc-plugin-file-handler.workspace = true
 gpdoc-plugin-floating-menu.workspace = true
 gpdoc-plugin-focus.workspace = true
 gpdoc-plugin-invisible-characters = { workspace = true, default-features = true }
+gpdoc-plugin-columns = { workspace = true, default-features = true }
 gpdoc-plugin-details = { workspace = true, default-features = true }
 gpdoc-plugin-drop-cursor.workspace = true
 gpdoc-plugin-gap-cursor.workspace = true

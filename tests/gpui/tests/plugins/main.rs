@@ -2,6 +2,7 @@
 #![cfg(not(target_family = "wasm"))]
 
 mod collaboration;
+mod columns;
 mod content_view;
 mod folds;
 mod tables;

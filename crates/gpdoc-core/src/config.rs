@@ -83,6 +83,7 @@ pub(crate) type AtomLabel = Arc<dyn Fn(&Attrs) -> String + Send + Sync>;
 
 #[derive(Clone)]
 pub(crate) enum DragHandleScope {
+    DescendantsOnly,
     Children(Vec<String>),
     Subtree,
 }
@@ -230,7 +231,9 @@ impl EditorConfig {
             }
             let scope = rules.get(&node.kind);
             let uses_parent = matches!(parent_scope, Some(DragHandleScope::Children(body)) if body.contains(&node.kind));
-            if !uses_parent
+            if matches!(scope, Some(DragHandleScope::DescendantsOnly)) {
+                owner = None;
+            } else if !uses_parent
                 && (depth == 0 || scope.is_some() || ty.in_group("block") || ty.spec.draggable)
             {
                 owner = Some(DocPos(hit.before(depth + 1).ok()?));

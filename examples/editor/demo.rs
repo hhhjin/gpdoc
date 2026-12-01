@@ -121,6 +121,7 @@ fn editor_config() -> gpdoc::EditorConfig {
             gpdoc_plugin_details::details_with_persistence(true).with_view(block_views::details),
         )
         .plugin(gpdoc_plugin_audio::audio(Default::default()).with_view(block_views::audio))
+        .plugin(gpdoc_plugin_columns::columns().with_view(block_views::columns))
         .plugin(gpdoc_plugin_table::table().with_view(|| {
             gpdoc_plugin_table::table_grid(
                 block_views::table_cell,
@@ -154,7 +155,7 @@ fn editor_config() -> gpdoc::EditorConfig {
         .plugin(slash_commands(completion::commands()).with_view(completion_views::slash_menu))
         .plugin(format_menu::format_menu())
         .plugin(block_views::block_spacing())
-        .plugin(block_views::drag_handle())
+        .plugin(gpdoc_plugin_drag_handle::drag_handle())
         .build()
         .expect("configure demo editor")
 }
@@ -212,6 +213,34 @@ mod tests {
                 command.id
             );
         }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn column_slash_menu_creates_five_editable_columns() {
+        use gpdoc::DocumentSource;
+        use gpui::{AppContext, Focusable, TestAppContext, VisualTestContext};
+
+        let app = TestAppContext::single();
+        let config = super::editor_config();
+        let editor = app.update(|cx| config.open(DocumentSource::Empty, cx).unwrap());
+        let window = app.update(|cx| {
+            cx.open_window(Default::default(), |_, cx| {
+                cx.new(|_| super::DocumentSurface(editor.clone()))
+            })
+            .unwrap()
+        });
+        let cx = VisualTestContext::from_window(*window, &app).into_mut();
+        cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx)));
+        cx.simulate_input("/column");
+        cx.simulate_keystrokes("down down down enter");
+        cx.simulate_input("First");
+        cx.update(|_, cx| {
+            let row = &editor.read(cx).editor().document().blocks()[0];
+            assert_eq!(row.kind, "columns");
+            assert_eq!(row.child_count(), 5);
+            assert_eq!(row.child(0).text_content(), "First");
+        });
     }
 
     #[test]

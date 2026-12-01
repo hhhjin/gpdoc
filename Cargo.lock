@@ -2430,6 +2430,7 @@ dependencies = [
  "gpdoc-plugin-bubble-menu",
  "gpdoc-plugin-bullet-list",
  "gpdoc-plugin-code-block",
+ "gpdoc-plugin-columns",
  "gpdoc-plugin-details",
  "gpdoc-plugin-drag-handle",
  "gpdoc-plugin-drop-cursor",
@@ -2474,6 +2475,7 @@ dependencies = [
  "gpdoc-plugin-bubble-menu",
  "gpdoc-plugin-collaboration",
  "gpdoc-plugin-collaboration-caret",
+ "gpdoc-plugin-columns",
  "gpdoc-plugin-details",
  "gpdoc-plugin-drag-handle",
  "gpdoc-plugin-drop-cursor",
@@ -2512,6 +2514,7 @@ dependencies = [
  "gpdoc-plugin-bullet-list",
  "gpdoc-plugin-character-count",
  "gpdoc-plugin-code-block",
+ "gpdoc-plugin-columns",
  "gpdoc-plugin-details",
  "gpdoc-plugin-find-and-replace",
  "gpdoc-plugin-hard-break",
@@ -2564,6 +2567,7 @@ dependencies = [
  "gpdoc-plugin-code-block",
  "gpdoc-plugin-collaboration",
  "gpdoc-plugin-collaboration-caret",
+ "gpdoc-plugin-columns",
  "gpdoc-plugin-details",
  "gpdoc-plugin-drag-handle",
  "gpdoc-plugin-drop-cursor",
@@ -2734,6 +2738,17 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "y-octo",
+]
+
+[[package]]
+name = "gpdoc-plugin-columns"
+version = "0.1.0"
+dependencies = [
+ "gpdoc",
+ "gpdoc-plugin",
+ "gpdoc-plugin-drag-handle",
+ "gpui",
+ "gpui-unofficial",
 ]
 
 [[package]]

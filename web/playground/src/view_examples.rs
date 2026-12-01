@@ -13,6 +13,17 @@ fn paragraphs(lines: &[&str]) -> Vec<Node> {
         .collect()
 }
 
+fn grip_icon(
+    _: gpdoc_plugin_drag_handle::DragHandleSlot,
+    _: &mut gpui::Window,
+    _: &mut gpui::App,
+) -> gpui::Svg {
+    gpui::svg()
+        .data(LucideIcon::GripVertical.svg_bytes())
+        .text_color(rgb(0x282b2e))
+        .size(px(16.))
+}
+
 fn menu(label: &'static str) -> impl IntoElement {
     div()
         .px(px(8.))
@@ -61,6 +72,22 @@ fn example(name: &str) -> Result<Example, JsError> {
             config = config.plugin(gpdoc_plugin_box_selection::box_selection());
             paragraphs(&["Draft the outline", "Review the draft", "Publish the notes"])
         }
+        "columns" => {
+            config = config
+                .plugin(gpdoc_plugin_columns::columns().with_view(block_views::columns))
+                .plugin(gpdoc_plugin_drag_handle::drag_handle().with_view(grip_icon))
+                .plugin(gpdoc_plugin_drop_cursor::drop_cursor());
+            vec![
+                Node::container(
+                    "columns",
+                    vec![
+                        Node::container("column", paragraphs(&["Draft the outline"])),
+                        Node::container("column", paragraphs(&["Collect feedback"])),
+                    ],
+                ),
+                Node::textblock("paragraph", "Publish the notes"),
+            ]
+        }
         "drag-handle" | "drop-cursor" => {
             use gpdoc_plugin_drag_handle::{DragPreviewPlacement, drag_handle};
             let mut handle = drag_handle();
@@ -84,12 +111,7 @@ fn example(name: &str) -> Result<Example, JsError> {
                 });
             }
             config = config
-                .plugin(handle.with_view(|_, _, _| {
-                    gpui::svg()
-                        .data(LucideIcon::GripVertical.svg_bytes())
-                        .text_color(rgb(0x282b2e))
-                        .size(px(16.))
-                }))
+                .plugin(handle.with_view(grip_icon))
                 .plugin(gpdoc_plugin_drop_cursor::drop_cursor());
             config =
                 config.plugin(gpdoc_plugin_blockquote::blockquote().with_view(block_views::quote));

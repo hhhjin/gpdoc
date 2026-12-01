@@ -680,3 +680,67 @@ fn highlight_can_change_color_and_return_to_the_default() {
         assert_eq!(mark.attrs.get("color").and_then(Value::as_str), color);
     }
 }
+
+#[test]
+fn column_commands_wrap_edit_and_lift_siblings_in_reading_order() {
+    use gpdoc_plugin::core::Editor;
+    use gpdoc_plugin_columns::{AddAfter, Set, Unset, columns};
+    let config = gpdoc_plugin::EditorConfig::builder()
+        .plugin(paragraph_plugin())
+        .plugin(columns())
+        .build()
+        .unwrap();
+    let mut editor = Editor::from_document(&config, vec![paragraph("A"), paragraph("B")]).unwrap();
+    assert!(!editor.can(AddAfter).unwrap());
+    editor
+        .select(Selection::NodeRange {
+            anchor: DocPos(0),
+            head: DocPos(6),
+        })
+        .unwrap();
+    editor.run(Set::Three).unwrap();
+    assert_eq!(editor.document().blocks()[0].child_count(), 3);
+    assert_eq!(editor.selection(), Selection::caret(DocPos(11)));
+    editor.insert_text("C").unwrap();
+    editor.run(AddAfter).unwrap();
+    editor.insert_text("D").unwrap();
+    let json = editor.document().to_json().unwrap();
+    assert_eq!(
+        Editor::from_json(&config, &json).unwrap().document(),
+        editor.document()
+    );
+    editor.run(Unset).unwrap();
+    assert_eq!(
+        editor.document().blocks(),
+        ["A", "B", "C", "D", ""].map(paragraph)
+    );
+    editor.undo().unwrap();
+    assert_eq!(editor.document().to_json().unwrap(), json);
+}
+
+#[test]
+fn empty_column_presets_accept_typing_in_the_first_column() {
+    use gpdoc_plugin_columns::{Set, columns};
+    let config = gpdoc_plugin::EditorConfig::builder()
+        .plugin(paragraph_plugin())
+        .plugin(columns())
+        .build()
+        .unwrap();
+    for (preset, count) in [
+        (Set::Two, 2),
+        (Set::Three, 3),
+        (Set::Four, 4),
+        (Set::Five, 5),
+    ] {
+        let mut editor =
+            gpdoc_plugin::core::Editor::from_document(&config, vec![paragraph("")]).unwrap();
+        editor.run(preset).unwrap();
+        editor.insert_text("First").unwrap();
+        let row = &editor.document().blocks()[0];
+        assert_eq!(row.child_count(), count);
+        assert_eq!(row.child(0).child(0), &paragraph("First"));
+        for i in 1..count {
+            assert_eq!(row.child(i).child(0), &paragraph(""));
+        }
+    }
+}
