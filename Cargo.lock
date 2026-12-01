@@ -2384,7 +2384,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-core",
  "gpui",
@@ -2399,7 +2399,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2621,7 +2621,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-core",
  "regex",
@@ -2629,7 +2629,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-audio"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2641,7 +2641,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-blockquote"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2649,7 +2649,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-bold"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2658,7 +2658,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-box-selection"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2668,7 +2668,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-bubble-menu"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2678,7 +2678,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-bullet-list"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2687,7 +2687,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-character-count"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-paragraph",
@@ -2695,7 +2695,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-code-block"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2706,7 +2706,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-collaboration"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "getrandom 0.3.4",
  "getrandom 0.4.3",
@@ -2726,7 +2726,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-collaboration-caret"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2753,7 +2753,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-details"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2763,7 +2763,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-drag-handle"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2773,7 +2773,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-drop-cursor"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpui",
@@ -2782,7 +2782,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-file-handler"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2792,7 +2792,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-find-and-replace"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2804,7 +2804,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-floating-menu"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-bubble-menu",
@@ -2812,7 +2812,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-focus"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpui",
@@ -2821,7 +2821,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-gap-cursor"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2831,14 +2831,14 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-hard-break"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc-plugin",
 ]
 
 [[package]]
 name = "gpdoc-plugin-heading"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2848,7 +2848,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-highlight"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2857,7 +2857,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-horizontal-rule"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2866,7 +2866,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-image"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2877,7 +2877,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-inline-code"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2885,7 +2885,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-invisible-characters"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2895,7 +2895,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-italic"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2903,7 +2903,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-link"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2916,7 +2916,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-list-item"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2927,7 +2927,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-list-keymap"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-list-item",
@@ -2935,7 +2935,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-markdown"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-blockquote",
@@ -2961,7 +2961,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-mathematics"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2972,7 +2972,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-mention"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2984,7 +2984,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-node-range"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -2994,7 +2994,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-ordered-list"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3003,7 +3003,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-paragraph"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3011,7 +3011,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-placeholder"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3021,7 +3021,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-ruby-text"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3029,7 +3029,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-slash-command"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3038,7 +3038,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-strike"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3046,7 +3046,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-subscript"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3054,7 +3054,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-suggestion"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3065,7 +3065,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-superscript"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3073,7 +3073,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-table"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3083,7 +3083,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-table-of-contents"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-heading",
@@ -3093,7 +3093,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-task-list"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3104,7 +3104,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-text-align"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3113,7 +3113,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-text-style"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3123,7 +3123,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-trailing-node"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-heading",
@@ -3132,7 +3132,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-typography"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-paragraph",
@@ -3141,7 +3141,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-underline"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gpdoc",
  "gpdoc-plugin",
@@ -3149,7 +3149,7 @@ dependencies = [
 
 [[package]]
 name = "gpdoc-plugin-unique-id"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gpdoc-plugin",
  "gpdoc-plugin-paragraph",

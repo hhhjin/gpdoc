@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-horizontal-rule-v0.2.0...gpdoc-plugin-horizontal-rule-v0.3.0) - 2026-12-01
+
+### Added
+
+- *(docs)* publish Markdown pages and an llms.txt index
+- *(schema)* [**breaking**] declare code and isolating nodes in plugins
+
+### Fixed
+
+- *(release)* remove duplicate Unreleased headings from changelogs
+
+### Other
+
+- *(core)* [**breaking**] rename the plain text block constructor
+- *(release)* defer the prepared release
+- *(release)* describe crate changes and dependency updates
+- prepare release
+
 ## [0.2.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-horizontal-rule-v0.1.0...gpdoc-plugin-horizontal-rule-v0.2.0) - 2026-11-25
 
 ### Added
