@@ -24,16 +24,3 @@ Open editor, plugin, and feature documentation PRs against `next`. Site styling 
 ## Write a PR title
 
 Write the PR title in English using `type(scope): description`. The scope is optional. Describe what changes for the user, for example `fix(bold): preserve the selection when toggling bold`.
-
-## Prepare a release
-
-Run **Prepare release** on `next` when the changes are ready for review.
-The workflow takes a snapshot of the selected commit and uses release-plz to
-open a `release/*` PR into `main` with crate versions and changelog entries.
-Development can continue on `next` during review. Run the workflow again to
-refresh the candidate from a newer snapshot.
-
-To defer publication, close the PR. To publish, merge it into `main` using a
-merge commit. After publishing succeeds, CI merges that release commit back
-into `next`. If the sync conflicts, merge the release commit into `next` and
-resolve the conflicts there.
