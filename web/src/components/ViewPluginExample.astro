@@ -1,16 +1,19 @@
 ---
+import DocsExample from "./DocsExample.astro";
 interface Props {
   plugin: string;
   title: string;
 }
 const { plugin, title } = Astro.props;
 ---
-<iframe
-  src={`${import.meta.env.BASE_URL}playground/`}
-  title={title}
-  data-view-example={plugin}
-  class:list={[{ tall: plugin === "slash-command" }]}
-></iframe>
+<DocsExample id={`${plugin}-example`} title={title}>
+  <iframe
+    src={`${import.meta.env.BASE_URL}playground/`}
+    title={title}
+    data-view-example={plugin}
+    class:list={[{ tall: plugin === "slash-command" }]}
+  ></iframe>
+</DocsExample>
 
 <style>
   iframe {

@@ -1,4 +1,5 @@
 ---
+import DocsExample from "./DocsExample.astro";
 import { pluginExamples } from "../plugin-example-config";
 
 interface Props {
@@ -9,9 +10,11 @@ const { plugin } = Astro.props;
 const { hint, ...example } = pluginExamples[plugin];
 ---
 
-<iframe class="not-content" src={`${import.meta.env.BASE_URL}playground/`}
-  data-plugin-example={plugin} data-config={JSON.stringify(example)}
-  title={`${plugin} editor example`} aria-description={hint}></iframe>
+<DocsExample id={`${plugin}-example`} title={`Try the ${plugin} editor example`}>
+  <iframe class="not-content" src={`${import.meta.env.BASE_URL}playground/`}
+    data-plugin-example={plugin} data-config={JSON.stringify(example)}
+    title={`${plugin} editor example`} aria-description={hint}></iframe>
+</DocsExample>
 
 <style>
   iframe {

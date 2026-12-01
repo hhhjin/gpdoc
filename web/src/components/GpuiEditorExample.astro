@@ -1,17 +1,20 @@
 ---
+import DocsExample from "./DocsExample.astro";
 const playgroundUrl = `${import.meta.env.BASE_URL}playground/`;
 ---
 
-<gpdoc-editor-example class="not-content">
-  <div class="example-actions">
-    <button type="button" aria-controls="gpui-editor-preview" hidden>Start editor</button>
-    <a href={playgroundUrl}>Open full playground</a>
-  </div>
-  <div id="gpui-editor-preview"></div>
-  <template>
-    <iframe src={playgroundUrl} title="gpdoc GPUI demo"></iframe>
-  </template>
-</gpdoc-editor-example>
+<DocsExample id="gpui-editor-example" title="Try the GPUI editor">
+  <gpdoc-editor-example class="not-content">
+    <div class="example-actions">
+      <button type="button" aria-controls="gpui-editor-preview" hidden>Start editor</button>
+      <a href={playgroundUrl}>Open full playground</a>
+    </div>
+    <div id="gpui-editor-preview"></div>
+    <template>
+      <iframe src={playgroundUrl} title="gpdoc GPUI demo"></iframe>
+    </template>
+  </gpdoc-editor-example>
+</DocsExample>
 
 <script>
   class GpdocEditorExample extends HTMLElement {

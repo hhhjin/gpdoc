@@ -25,7 +25,7 @@ const svg = diagram
   .replace("</style>", "}</style>");
 ---
 
-<div class="diagram not-content" role="img" aria-label={description} set:html={svg} />
+{Astro.locals.markdownPageUrl ? <p>{description}</p> : <div class="diagram not-content" role="img" aria-label={description} set:html={svg} />}
 
 <style>
   .diagram {

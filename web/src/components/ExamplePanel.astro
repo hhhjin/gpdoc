@@ -1,4 +1,5 @@
 ---
+import DocsExample from "./DocsExample.astro";
 interface Props {
   kind: "format" | "json";
   title: string;
@@ -8,22 +9,24 @@ interface Props {
 const { kind, title, hint } = Astro.props;
 ---
 
-<form class="example not-content" data-doc-example={kind} aria-label={title}>
-  <fieldset disabled>
-    <div class="example-header">
-      <div>
-        <p class="example-title">{title}</p>
-        <p class="example-hint">{hint}</p>
+<DocsExample id={`${kind}-example`} title={title}>
+  <form class="example not-content" data-doc-example={kind} aria-label={title}>
+    <fieldset disabled>
+      <div class="example-header">
+        <div>
+          <p class="example-title">{title}</p>
+          <p class="example-hint">{hint}</p>
+        </div>
+        <button class="example-reset" type="button" data-reset>Reset</button>
       </div>
-      <button class="example-reset" type="button" data-reset>Reset</button>
-    </div>
-    <div class="example-body">
-      <slot />
-    </div>
-  </fieldset>
-  <p class="example-status" role="status" data-status>Loading example…</p>
-  <noscript><p class="example-status">Enable JavaScript to run this example.</p></noscript>
-</form>
+      <div class="example-body">
+        <slot />
+      </div>
+    </fieldset>
+    <p class="example-status" role="status" data-status>Loading example…</p>
+    <noscript><p class="example-status">Enable JavaScript to run this example.</p></noscript>
+  </form>
+</DocsExample>
 
 <script>
   import "../scripts/docs-examples";
