@@ -115,7 +115,7 @@ fn edits_and_carets_follow_the_shared_session() {
                 cx,
             )
             .unwrap();
-            window.focus(&v.focus_handle(cx));
+            window.focus(&v.focus_handle(cx), cx);
             window.refresh();
             peer
         })

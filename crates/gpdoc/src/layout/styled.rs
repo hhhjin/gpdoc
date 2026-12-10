@@ -41,7 +41,6 @@ impl StyledRow {
             match &piece.content {
                 PieceContent::Image(data, size) => {
                     let bounds = Bounds::new(origin + piece.origin, *size);
-                    #[cfg(target_family = "wasm")]
                     let result = window.paint_image(
                         bounds,
                         bounds,
@@ -50,9 +49,6 @@ impl StyledRow {
                         0,
                         false,
                     );
-                    #[cfg(not(target_family = "wasm"))]
-                    let result =
-                        window.paint_image(bounds, Default::default(), data.clone(), 0, false);
                     result.expect("GPUI could not paint an image");
                 }
                 PieceContent::Text(line) => line

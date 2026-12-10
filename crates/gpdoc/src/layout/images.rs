@@ -93,15 +93,18 @@ pub(super) fn dimensions(
 mod tests {
     use super::*;
 
-    #[gpui::test]
-    async fn typesets_a_display_fraction_and_falls_back_for_unknown_latex(
-        cx: &mut gpui::TestAppContext,
-    ) {
-        let load = |cx: &gpui::TestAppContext, latex: &str, display| {
-            cx.update(|app| app.fetch_asset::<FormulaAsset>(&(latex.into(), display)).0)
+    #[test]
+    fn typesets_a_display_fraction_and_falls_back_for_unknown_latex() {
+        let cx = gpui::TestAppContext::single();
+        let load = |latex: &str, display| {
+            let source = (latex.into(), display);
+            cx.update(|app| app.fetch_asset::<FormulaAsset>(&source));
+            cx.run_until_parked();
+            cx.update(|app| app.fetch_asset::<FormulaAsset>(&source))
+                .expect("formula asset finished loading")
         };
-        let inline = load(cx, r"\frac{1}{2}", false).await.unwrap();
-        let display = load(cx, r"\frac{1}{2}", true).await.unwrap();
+        let inline = load(r"\frac{1}{2}", false).unwrap();
+        let display = load(r"\frac{1}{2}", true).unwrap();
         assert!(display.size(0).height > inline.size(0).height);
         assert!(
             display
@@ -110,6 +113,6 @@ mod tests {
                 .chunks_exact(4)
                 .any(|pixel| pixel[3] != 0)
         );
-        assert!(load(cx, r"\unknowngpdoccommand", false).await.is_none());
+        assert!(load(r"\unknowngpdoccommand", false).is_none());
     }
 }

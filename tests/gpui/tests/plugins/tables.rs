@@ -144,7 +144,7 @@ fn merged_cell_layout_hit_testing_and_ime_share_document_positions() {
     let mut app = TestAppContext::single();
     let (entity, cx) = open_editor(&mut app, &config, DocumentSource::Blocks(blocks));
     let [a, second, b, c] = cx.update(|window, cx| {
-        window.focus(&entity.read(cx).focus_handle(cx));
+        window.focus(&entity.read(cx).focus_handle(cx), cx);
         entity.update(cx, |view, cx| {
             [0, 2, 9, 11].map(|offset| {
                 let rect = view

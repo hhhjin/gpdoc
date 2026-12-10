@@ -7,11 +7,11 @@ fn main() {
     use gpdoc_core::{CommandOutcome, DocPos, Node, Selection, Value};
     use gpdoc_plugin_paragraph::paragraph;
     use gpui::{
-        App, Application, Bounds, EntityInputHandler, WindowBounds, WindowOptions, point, px, size,
+        AsyncApp, Bounds, EntityInputHandler, WindowBounds, WindowOptions, point, px, size,
     };
 
-    fn caret_points(
-        cx: &mut App,
+    async fn caret_points(
+        cx: &mut AsyncApp,
         config: &EditorConfig,
         text: &str,
         offsets: impl IntoIterator<Item = usize>,
@@ -23,16 +23,18 @@ fn main() {
             text,
             offsets,
         )
+        .await
     }
 
-    fn measure(
-        cx: &mut App,
+    async fn measure(
+        cx: &mut AsyncApp,
         config: &EditorConfig,
         blocks: Vec<Node>,
         text: &str,
         offsets: impl IntoIterator<Item = usize>,
     ) -> Vec<gpui::Point<gpui::Pixels>> {
-        let bounds = Bounds::centered(None, size(px(280.), px(400.)), cx);
+        let bounds = cx.update(|cx| Bounds::centered(None, size(px(280.), px(400.)), cx));
+        let editor = cx.update(|cx| config.open(DocumentSource::Blocks(blocks), cx).unwrap());
         let handle = cx
             .open_window(
                 WindowOptions {
@@ -41,8 +43,9 @@ fn main() {
                     show: false,
                     ..Default::default()
                 },
-                |_, cx| config.open(DocumentSource::Blocks(blocks), cx).unwrap(),
+                move |_, _| editor,
             )
+            .await
             .unwrap();
         handle
             .update(cx, |view, window, cx| {
@@ -77,16 +80,28 @@ fn main() {
             Ok(vec![])
         }
     }
-    Application::new().with_assets(Assets).run(|cx| {
-        let resource = gpui::Resource::Embedded("image-test.svg".into());
-        let (loading, _) = cx.fetch_asset::<gpui::ImgResourceLoader>(&resource);
-        cx.spawn(async move |cx| {
-            loading.await.expect("decode embedded image");
-            cx.update(check_geometry).unwrap();
+    gpui_platform::application().with_assets(Assets).run(|cx| {
+        cx.spawn(async |cx| {
+            use std::time::{Duration, Instant};
+
+            let resource = gpui::Resource::Embedded("image-test.svg".into());
+            let deadline = Instant::now() + Duration::from_secs(5);
+            loop {
+                let image = cx.update(|cx| cx.fetch_asset::<gpui::ImgResourceLoader>(&resource));
+                if let Some(image) = image {
+                    image.expect("decode embedded image");
+                    break;
+                }
+                assert!(Instant::now() < deadline, "embedded image did not load");
+                cx.background_executor()
+                    .timer(Duration::from_millis(10))
+                    .await;
+            }
+            check_geometry(cx).await;
         })
         .detach();
     });
-    fn check_geometry(cx: &mut App) {
+    async fn check_geometry(cx: &mut AsyncApp) {
         let config = EditorConfig::builder().plugin(paragraph()).build().unwrap();
         for (text, offsets) in [
             ("אבגד", 0..=4),
@@ -95,7 +110,7 @@ fn main() {
             // The interior offsets of the Hebrew run have unambiguous visual positions.
             ("ID אבגד 42", 4..=6),
         ] {
-            let points = caret_points(cx, &config, text, offsets);
+            let points = caret_points(cx, &config, text, offsets).await;
             assert!(
                 points
                     .windows(2)
@@ -111,7 +126,7 @@ fn main() {
             ("Aกิ้B", [0, 1, 4, 5]),
             ("Aa\u{302}\u{301}B", [0, 1, 4, 5]),
         ] {
-            let points = caret_points(cx, &config, text, offsets);
+            let points = caret_points(cx, &config, text, offsets).await;
             assert!(
                 points.windows(2).all(|p| p[0].x < p[1].x),
                 "LTR caret positions for {text:?}: {points:?}"
@@ -119,7 +134,7 @@ fn main() {
         }
 
         let text = "אבגד ".repeat(30);
-        let points = caret_points(cx, &config, &text, 0..=text.encode_utf16().count());
+        let points = caret_points(cx, &config, &text, 0..=text.encode_utf16().count()).await;
         assert!(
             points.first().unwrap().y < points.last().unwrap().y,
             "fixture must wrap"
@@ -168,7 +183,8 @@ fn main() {
             editor.document().blocks().to_vec(),
             "mixed-size centered paragraph",
             0..=3,
-        );
+        )
+        .await;
         assert!(points[1].x - points[0].x < (points[2].x - points[1].x) * 0.65);
         assert!(points[0].x > points[3].x + px(30.));
         assert!(points[3].y - points[0].y > px(30.));
@@ -193,7 +209,8 @@ fn main() {
             vec![media, Node::textblock("paragraph", "tail")],
             "image with declared width and height",
             [0, 3, 4],
-        );
+        )
+        .await;
         assert!((image_points[1].x - image_points[0].x - px(96.)).abs() < px(1.));
         assert!(image_points[2].y > image_points[0].y + px(24.));
 
@@ -230,7 +247,8 @@ fn main() {
             editor.document().blocks().to_vec(),
             "ruby annotation reserves vertical space",
             [0, 2, 3],
-        );
+        )
+        .await;
         let plain_points = measure(
             cx,
             &config,
@@ -240,10 +258,11 @@ fn main() {
             ],
             "unannotated base",
             [0, 2, 3],
-        );
+        )
+        .await;
         assert!(ruby_points[2].y - ruby_points[0].y > plain_points[2].y - plain_points[0].y);
         println!("Native caret geometry and hit tests passed.");
-        cx.quit();
+        cx.update(|cx| cx.quit());
     }
 }
 

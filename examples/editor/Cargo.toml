@@ -16,7 +16,8 @@ gpdoc-core.workspace = true
 gpdoc-demo-fonts.workspace = true
 gpui-icons.workspace = true
 gpdoc = { workspace = true, default-features = true }
-gpui = { version = "=0.2.2", default-features = false, features = ["font-kit", "wayland", "x11"] }
+gpui.workspace = true
+gpui_platform.workspace = true
 gpdoc-plugin-audio = { workspace = true, default-features = true }
 gpdoc-plugin-blockquote = { workspace = true, default-features = true }
 gpdoc-plugin-bold = { workspace = true, default-features = true }
@@ -54,4 +55,4 @@ gpdoc-plugin-task-list = { workspace = true, default-features = true }
 gpdoc-plugin-underline = { workspace = true, default-features = true }
 
 [dev-dependencies]
-gpui = { version = "=0.2.2", default-features = false, features = ["test-support"] }
+gpui = { workspace = true, features = ["test-support"] }

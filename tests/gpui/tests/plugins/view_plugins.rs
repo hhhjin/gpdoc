@@ -21,7 +21,7 @@ use gpdoc_plugin_paragraph::paragraph;
 use gpdoc_plugin_placeholder::{paint_placeholder, placeholder};
 use gpui::{
     Bounds, ClipboardItem, EntityInputHandler, FileDropEvent, Focusable, Image, ImageFormat,
-    MouseButton, TestAppContext, div, point, px, rgba,
+    InteractiveElement, MouseButton, TestAppContext, div, point, px, rgba,
 };
 use std::{
     cell::{Cell, RefCell},
@@ -60,7 +60,7 @@ fn extended_bold_uses_the_new_shortcut_in_the_focused_view() {
         .unwrap();
     let mut app = TestAppContext::single();
     let (view, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
-    cx.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
     cx.simulate_input("Draft");
     cx.simulate_keystrokes("secondary-a secondary-b");
     cx.update(|_, cx| {
@@ -85,7 +85,7 @@ fn editor_isolation() {
         .unwrap();
     let mut app = TestAppContext::single();
     let (first, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
-    cx.update(|window, cx| window.focus(&first.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&first.read(cx).focus_handle(cx), cx));
     cx.simulate_input("Draft");
     cx.simulate_keystrokes("secondary-a secondary-b");
     cx.update(|_, cx| {
@@ -108,7 +108,7 @@ fn editor_isolation() {
 
     let (second, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
     cx.update(|_, cx| {
-        let undo = gpui::Keystroke::parse("secondary-z").unwrap();
+        let undo = gpui::Keystroke::parse_with_os("secondary-z", cx.platform_info().os).unwrap();
         assert_eq!(cx.all_bindings_for_input(&[undo]).len(), 1);
         assert_eq!(
             second.read(cx).editor().document().blocks(),
@@ -128,7 +128,6 @@ fn decorations_menus_and_drop_handlers() {
     let files = Rc::new(Cell::new(0));
     let drop_position = Rc::new(Cell::new(None));
     let drop_order = Rc::new(RefCell::new(Vec::new()));
-    let custom = Rc::new(Cell::new(0));
     let frames = Rc::new(RefCell::new(Vec::new()));
     let config = EditorConfig::builder()
         .plugin(paragraph())
@@ -167,13 +166,7 @@ fn decorations_menus_and_drop_handlers() {
             bubble_menu()
                 .named("caretMenu")
                 .show_when(|view| view.editor().selection() == Selection::caret(DocPos(1)))
-                .with_view({
-                    let count = custom.clone();
-                    move |_, _, _| {
-                        count.set(count.get() + 1);
-                        div()
-                    }
-                }),
+                .with_view(|_, _, _| div().debug_selector(|| "caret-menu".into())),
         )
         .plugin(ViewPlugin::named("interceptDrop").on_text_drop({
             let drop_order = drop_order.clone();
@@ -192,7 +185,8 @@ fn decorations_menus_and_drop_handlers() {
                         assert_eq!(images[0].bytes, b"png fixture");
                         count.set(count.get() + images.len());
                     }
-                    FileInput::Drop { at, .. } => {
+                    FileInput::Drop { paths, at } => {
+                        assert_eq!(paths, [std::path::PathBuf::from("dropped.txt")]);
                         drop_order.borrow_mut().push("file handler");
                         assert_eq!(drop_position.replace(Some(at)), None);
                     }
@@ -215,7 +209,7 @@ fn decorations_menus_and_drop_handlers() {
             entity.read(cx).editor().document().to_json().unwrap(),
             source
         );
-        window.focus(&entity.read(cx).focus_handle(cx));
+        window.focus(&entity.read(cx).focus_handle(cx), cx);
         window.refresh();
     });
     cx.run_until_parked();
@@ -238,13 +232,12 @@ fn decorations_menus_and_drop_handlers() {
     );
     assert_eq!(bubble.get(), 0);
     assert!(
-        custom.get() > 0,
+        cx.debug_bounds("caret-menu").is_some(),
         "custom bubble menu can open at a collapsed caret"
     );
-    let caret_renders = custom.get();
     cx.simulate_keystrokes("secondary-a");
     assert!(bubble.get() > 0, "bubble menu on block selection");
-    assert_eq!(custom.get(), caret_renders);
+    assert!(cx.debug_bounds("caret-menu").is_none());
     cx.update(|window, cx| {
         entity.update(cx, |view, cx| {
             assert_eq!(
@@ -319,7 +312,7 @@ fn decorations_menus_and_drop_handlers() {
     });
     cx.simulate_event(FileDropEvent::Entered {
         position,
-        paths: Default::default(),
+        paths: gpui::ExternalPaths(["dropped.txt".into()].into_iter().collect()),
     });
     cx.simulate_event(FileDropEvent::Pending { position });
     cx.simulate_event(FileDropEvent::Submit { position });
@@ -366,7 +359,7 @@ fn slash_menu_creates_a_task_and_preserves_literal_slashes() {
         .unwrap();
     let mut app = TestAppContext::single();
     let (entity, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
-    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx), cx));
     cx.simulate_input("/tod");
     cx.update(|window, cx| {
         entity.update(cx, |view, cx| {
@@ -462,7 +455,7 @@ fn contributed_slash_item_uses_the_installed_view_and_command() {
         .unwrap();
     let mut app = TestAppContext::single();
     let (editor, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
-    cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx), cx));
     cx.simulate_input("/title");
     let row = cx
         .debug_bounds("article.title")
@@ -492,7 +485,7 @@ fn suggestion_picker() {
         .unwrap();
     let mut app = TestAppContext::single();
     let (entity, cx) = open_editor(&mut app, &config, DocumentSource::Empty);
-    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx), cx));
     cx.simulate_input("@");
     cx.simulate_keystrokes("down enter");
     cx.update(|_, cx| {
@@ -554,7 +547,7 @@ fn suggestion_picker() {
     // Reusing a config must not carry dismissal at position 1 into another view.
     let mut other_app = TestAppContext::single();
     let (other, second) = open_editor(&mut other_app, &config, DocumentSource::Empty);
-    second.update(|window, cx| window.focus(&other.read(cx).focus_handle(cx)));
+    second.update(|window, cx| window.focus(&other.read(cx).focus_handle(cx), cx));
     second.simulate_input("@");
     second.simulate_keystrokes("escape");
     cx.simulate_keystrokes("secondary-a");
@@ -632,7 +625,7 @@ fn selection_menu_yields_to_completions_and_preserves_editor_focus() {
         painted.get()
     };
 
-    cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx), cx));
     let menu = menu_in_next_frame(cx).unwrap();
     cx.simulate_click(menu.center(), Default::default());
     assert!(cx.update(|window, cx| editor.read(cx).focus_handle(cx).is_focused(window)));
@@ -654,7 +647,7 @@ fn selection_menu_yields_to_completions_and_preserves_editor_focus() {
         editor.update(cx, |view, cx| view.unmark_text(window, cx));
     });
     assert!(menu_in_next_frame(cx).is_some());
-    cx.update(|window, _| window.blur());
+    cx.update(|window, cx| window.blur(cx));
     assert!(menu_in_next_frame(cx).is_none());
 }
 
@@ -676,7 +669,7 @@ fn gap_cursor_navigation() {
         &config,
         DocumentSource::Blocks(vec![rule.clone(), rule.clone()]),
     );
-    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx), cx));
     cx.simulate_keystrokes("right");
     cx.update(|_, cx| {
         assert_eq!(
@@ -1381,7 +1374,7 @@ fn gutter_handle_follows_the_block_scrolled_under_the_pointer() {
     let position = grip.center();
     cx.simulate_mouse_move(position, None, Default::default());
 
-    cx.simulate_event(gpui::ScrollWheelEvent {
+    cx.simulate_event(gpui::ScrollEvent {
         position,
         delta: gpui::ScrollDelta::Pixels(point(px(0.), -grip.size.height * 2.)),
         ..Default::default()
@@ -1652,7 +1645,7 @@ fn box_selection_drags_from_the_margin_and_tracks_scrolling() {
     cx.simulate_mouse_up(first, drag, Default::default());
 
     let row_height = second.y - first.y;
-    let scroll = |position, rows| gpui::ScrollWheelEvent {
+    let scroll = |position, rows| gpui::ScrollEvent {
         position,
         delta: gpui::ScrollDelta::Pixels(point(px(0.), row_height * rows)),
         ..Default::default()
@@ -1816,7 +1809,7 @@ fn fallback_drop_indicator_tracks_scroll_with_a_stationary_pointer() {
     assert_eq!(line.size.width, row.size.width);
     cx.simulate_event(FileDropEvent::Pending { position });
 
-    cx.simulate_event(gpui::ScrollWheelEvent {
+    cx.simulate_event(gpui::ScrollEvent {
         position,
         delta: gpui::ScrollDelta::Pixels(point(px(0.), -row.size.height - px(3.))),
         ..Default::default()

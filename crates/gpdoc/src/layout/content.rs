@@ -205,14 +205,6 @@ struct TextFragment {
     frame: Rc<RefCell<Frame>>,
 }
 
-#[cfg(not(target_family = "wasm"))]
-impl IntoElement for TextFragment {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for TextFragment {
     type RequestLayoutState = Rc<RefCell<Measure>>;
     type PrepaintState = Rc<TextSection>;
@@ -536,14 +528,6 @@ enum Measurement {
     LayoutBody,
 }
 
-#[cfg(not(target_family = "wasm"))]
-impl IntoElement for MeasuredChild {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for MeasuredChild {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -620,14 +604,6 @@ impl Element for MeasuredChild {
         cx: &mut App,
     ) {
         self.element.paint(window, cx);
-    }
-}
-
-#[cfg(not(target_family = "wasm"))]
-impl IntoElement for TextElement {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
     }
 }
 

@@ -11,7 +11,7 @@ fn main() {
     use gpdoc_plugin_italic::italic;
     use gpdoc_plugin_paragraph::paragraph;
     use gpui::{
-        AnyWindowHandle, App, Application, Bounds, EntityInputHandler, Focusable, Keystroke,
+        AnyWindowHandle, App, AsyncApp, Bounds, EntityInputHandler, Focusable, Keystroke,
         WindowBounds, WindowHandle, WindowOptions, px, size,
     };
 
@@ -29,7 +29,15 @@ fn main() {
         })
     }
 
-    fn open(cx: &mut App, config: &EditorConfig) -> WindowHandle<EditorView> {
+    async fn open(cx: &mut AsyncApp, config: &EditorConfig) -> WindowHandle<EditorView> {
+        let view = cx.update(|cx| {
+            config
+                .open(
+                    DocumentSource::Blocks(vec![Node::textblock("paragraph", "Sample text")]),
+                    cx,
+                )
+                .unwrap()
+        });
         let handle = cx
             .open_window(
                 WindowOptions {
@@ -37,20 +45,12 @@ fn main() {
                     show: false,
                     ..Default::default()
                 },
-                |window, cx| {
-                    let view = config
-                        .open(
-                            DocumentSource::Blocks(vec![Node::textblock(
-                                "paragraph",
-                                "Sample text",
-                            )]),
-                            cx,
-                        )
-                        .unwrap();
-                    window.focus(&view.read(cx).focus_handle(cx));
+                move |window, cx| {
+                    window.focus(&view.read(cx).focus_handle(cx), cx);
                     view
                 },
             )
+            .await
             .unwrap();
         handle
             .update(cx, |view, window, cx| {
@@ -68,7 +68,7 @@ fn main() {
         handle
     }
 
-    fn press(cx: &mut App, handle: WindowHandle<EditorView>, key: &str) -> bool {
+    fn press(cx: &mut App, handle: WindowHandle<EditorView>, key: &'static str) -> bool {
         AnyWindowHandle::from(handle)
             .update(cx, |_, window, cx| {
                 window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx)
@@ -86,7 +86,7 @@ fn main() {
             .unwrap()
     }
 
-    fn check_navigation(cx: &mut App) {
+    async fn check_navigation(cx: &AsyncApp) {
         let config = EditorConfig::builder()
             .plugin(paragraph())
             .plugin(horizontal_rule().with_view(rule_line))
@@ -98,7 +98,7 @@ fn main() {
         let first = Node::textblock("paragraph", &latin);
         let last_start = DocPos(rule.size() + first.size() + 1);
         let last_end = DocPos(last_start.0 + hebrew.encode_utf16().count());
-        let bounds = Bounds::centered(None, size(px(280.), px(400.)), cx);
+        let bounds = cx.update(|cx| Bounds::centered(None, size(px(280.), px(400.)), cx));
         let handle = cx
             .open_window(
                 WindowOptions {
@@ -106,129 +106,115 @@ fn main() {
                     show: false,
                     ..Default::default()
                 },
-                |window, cx| {
-                    let editor = config
-                        .open(
-                            DocumentSource::Blocks(vec![
-                                rule.clone(),
-                                first,
-                                Node::textblock("paragraph", hebrew),
-                                rule.clone(),
-                            ]),
-                            cx,
-                        )
-                        .unwrap();
-                    window.focus(&editor.read(cx).focus_handle(cx));
-                    editor
+                {
+                    let rule = rule.clone();
+                    move |window, cx| {
+                        let editor = config
+                            .open(
+                                DocumentSource::Blocks(vec![
+                                    rule.clone(),
+                                    first,
+                                    Node::textblock("paragraph", hebrew),
+                                    rule,
+                                ]),
+                                cx,
+                            )
+                            .unwrap();
+                        window.focus(&editor.read(cx).focus_handle(cx), cx);
+                        editor
+                    }
                 },
             )
+            .await
             .unwrap();
 
-        let selection = |cx: &App| handle.read(cx).unwrap().editor().selection();
-        let caret = |pos| Selection::Text {
-            anchor: pos,
-            head: pos,
-        };
-        let first_start = DocPos(rule.size() + 1);
-        assert!(press(cx, handle, "cmd-up"));
-        assert_eq!(selection(cx), caret(first_start));
-        assert!(press(cx, handle, "shift-right"));
+        cx.update(|cx| {
+            let selection = |cx: &App| handle.read(cx).unwrap().editor().selection();
+            let caret = |pos| Selection::Text {
+                anchor: pos,
+                head: pos,
+            };
+            let first_start = DocPos(rule.size() + 1);
+            assert!(press(cx, handle, "cmd-up"));
+            assert_eq!(selection(cx), caret(first_start));
+            assert!(press(cx, handle, "shift-right"));
 
-        // The leading rule contributes one projected newline. Find the soft wrap
-        // using the shaped coordinates so the fixture works across system fonts.
-        let (wrap, first_top, next_top) = handle
-            .update(cx, |view, window, cx| {
-                let mut top = |offset| {
-                    view.bounds_for_range(offset..offset, Bounds::default(), window, cx)
-                        .unwrap()
-                        .top()
-                };
-                let first_top = top(1);
-                let wrap = (2..latin.len())
-                    .find(|&offset| top(offset) > first_top)
-                    .expect("paragraph should wrap");
-                (wrap, first_top, top(wrap))
-            })
-            .unwrap();
-        let current_top = |cx: &mut App| {
-            handle
+            // The leading rule contributes one projected newline. Find the soft wrap
+            // using the shaped coordinates so the fixture works across system fonts.
+            let (wrap, first_top, next_top) = handle
                 .update(cx, |view, window, cx| {
-                    let selection = view.selected_text_range(false, window, cx).unwrap();
-                    let offset = if selection.reversed {
-                        selection.range.start
-                    } else {
-                        selection.range.end
+                    let mut top = |offset| {
+                        view.bounds_for_range(offset..offset, Bounds::default(), window, cx)
+                            .unwrap()
+                            .top()
                     };
-                    view.bounds_for_range(offset..offset, Bounds::default(), window, cx)
-                        .unwrap()
-                        .top()
+                    let first_top = top(1);
+                    let wrap = (2..latin.len())
+                        .find(|&offset| top(offset) > first_top)
+                        .expect("paragraph should wrap");
+                    (wrap, first_top, top(wrap))
                 })
-                .unwrap()
-        };
-        let first_line_end = DocPos(first_start.0 + wrap - 1);
-        assert!(press(cx, handle, "cmd-right"));
-        assert_eq!(selection(cx), caret(first_line_end));
-        assert_eq!(current_top(cx), first_top);
-        assert!(press(cx, handle, "cmd-left"));
-        assert_eq!(selection(cx), caret(first_start));
-        assert!(press(cx, handle, "cmd-right"));
-        assert!(press(cx, handle, "down"));
-        assert_eq!(current_top(cx), next_top);
+                .unwrap();
+            let current_top = |cx: &mut App| {
+                handle
+                    .update(cx, |view, window, cx| {
+                        let selection = view.selected_text_range(false, window, cx).unwrap();
+                        let offset = if selection.reversed {
+                            selection.range.start
+                        } else {
+                            selection.range.end
+                        };
+                        view.bounds_for_range(offset..offset, Bounds::default(), window, cx)
+                            .unwrap()
+                            .top()
+                    })
+                    .unwrap()
+            };
+            let first_line_end = DocPos(first_start.0 + wrap - 1);
+            assert!(press(cx, handle, "cmd-right"));
+            assert_eq!(selection(cx), caret(first_line_end));
+            assert_eq!(current_top(cx), first_top);
+            assert!(press(cx, handle, "cmd-left"));
+            assert_eq!(selection(cx), caret(first_start));
+            assert!(press(cx, handle, "cmd-right"));
+            assert!(press(cx, handle, "down"));
+            assert_eq!(current_top(cx), next_top);
 
-        assert!(press(cx, handle, "cmd-down"));
-        assert_eq!(selection(cx), caret(last_end));
-        assert!(press(cx, handle, "cmd-right"));
-        assert_eq!(selection(cx), caret(last_start));
-        assert!(press(cx, handle, "cmd-left"));
-        assert_eq!(selection(cx), caret(last_end));
+            assert!(press(cx, handle, "cmd-down"));
+            assert_eq!(selection(cx), caret(last_end));
+            assert!(press(cx, handle, "cmd-right"));
+            assert_eq!(selection(cx), caret(last_start));
+            assert!(press(cx, handle, "cmd-left"));
+            assert_eq!(selection(cx), caret(last_end));
 
-        assert!(press(cx, handle, "cmd-up"));
-        assert!(press(cx, handle, "right"));
-        let anchor = DocPos(first_start.0 + 1);
-        assert_eq!(selection(cx), caret(anchor));
-        for (key, head) in [
-            ("cmd-shift-right", first_line_end),
-            ("cmd-shift-left", first_start),
-            ("cmd-shift-down", last_end),
-            ("cmd-shift-up", first_start),
-        ] {
-            assert!(press(cx, handle, key));
-            assert_eq!(selection(cx), Selection::Text { anchor, head }, "{key}");
-            if head == first_line_end {
-                assert_eq!(current_top(cx), first_top, "{key}");
+            assert!(press(cx, handle, "cmd-up"));
+            assert!(press(cx, handle, "right"));
+            let anchor = DocPos(first_start.0 + 1);
+            assert_eq!(selection(cx), caret(anchor));
+            for (key, head) in [
+                ("cmd-shift-right", first_line_end),
+                ("cmd-shift-left", first_start),
+                ("cmd-shift-down", last_end),
+                ("cmd-shift-up", first_start),
+            ] {
+                assert!(press(cx, handle, key));
+                assert_eq!(selection(cx), Selection::Text { anchor, head }, "{key}");
+                if head == first_line_end {
+                    assert_eq!(current_top(cx), first_top, "{key}");
+                }
             }
-        }
-        assert_eq!(handle.read(cx).unwrap().editor().revision(), 0);
-        handle
-            .update(cx, |_, window, _| window.remove_window())
-            .unwrap();
+            assert_eq!(handle.read(cx).unwrap().editor().revision(), 0);
+            handle
+                .update(cx, |_, window, _| window.remove_window())
+                .unwrap();
+        });
     }
 
-    Application::new().run(|cx| {
-        check_navigation(cx);
-        let config = EditorConfig::builder()
-            .plugin(paragraph())
-            .plugin(bold().with_view(gpdoc_plugin_bold::bold_format))
-            .plugin(italic().with_view(gpdoc_plugin_italic::italic_format))
-            .plugin(highlight_on_enter())
-            .plugin(highlight())
-            .build()
-            .unwrap();
-        let rich = open(cx, &config);
-        let plain_config = EditorConfig::builder().plugin(paragraph()).build().unwrap();
-        let plain = cx
-            .open_window(
-                WindowOptions {
-                    show: false,
-                    ..Default::default()
-                },
-                |window, cx| {
-                    let editor = plain_config.open(DocumentSource::Empty, cx).unwrap();
-                    window.focus(&editor.read(cx).focus_handle(cx));
-                    editor
-                },
-            )
-            .unwrap();
+    fn check_shortcuts(
+        cx: &mut App,
+        rich: WindowHandle<EditorView>,
+        plain: WindowHandle<EditorView>,
+    ) {
         let initial_x = end_x(cx, rich);
         assert!(press(cx, rich, "cmd-b"));
         assert_ne!(end_x(cx, rich), initial_x, "shaping must use the bold font");
@@ -307,6 +293,38 @@ fn main() {
             .unwrap();
         println!("Plugin shortcut dispatch, font geometry, history and config isolation passed.");
         cx.quit();
+    }
+
+    gpui_platform::application().run(|cx| {
+        cx.spawn(async |cx| {
+            check_navigation(cx).await;
+            let config = EditorConfig::builder()
+                .plugin(paragraph())
+                .plugin(bold().with_view(gpdoc_plugin_bold::bold_format))
+                .plugin(italic().with_view(gpdoc_plugin_italic::italic_format))
+                .plugin(highlight_on_enter())
+                .plugin(highlight())
+                .build()
+                .unwrap();
+            let rich = open(cx, &config).await;
+            let plain_config = EditorConfig::builder().plugin(paragraph()).build().unwrap();
+            let plain = cx
+                .open_window(
+                    WindowOptions {
+                        show: false,
+                        ..Default::default()
+                    },
+                    move |window, cx| {
+                        let editor = plain_config.open(DocumentSource::Empty, cx).unwrap();
+                        window.focus(&editor.read(cx).focus_handle(cx), cx);
+                        editor
+                    },
+                )
+                .await
+                .unwrap();
+            cx.update(|cx| check_shortcuts(cx, rich, plain));
+        })
+        .detach();
     });
 }
 

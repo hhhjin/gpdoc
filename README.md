@@ -12,19 +12,19 @@ Open a GPUI window with the paragraph and bold plugins.
 use gpdoc::{DocumentSource, EditorConfig};
 use gpdoc_plugin_bold::bold;
 use gpdoc_plugin_paragraph::paragraph;
-use gpui::{Application, WindowOptions};
+use gpui::{TaskExt, WindowOptions};
 
 fn main() {
-    Application::new().run(|cx| {
+    gpui_platform::application().run(|cx| {
         let config = EditorConfig::builder()
             .plugin(paragraph()).plugin(bold())
             .build()
             .expect("configure editor");
 
-        cx.open_window(WindowOptions::default(), |_, cx| {
+        cx.open_window(WindowOptions::default(), move |_, cx| {
             config.open(DocumentSource::Empty, cx).expect("open editor")
         })
-        .expect("open editor window");
+        .detach_and_log_err(cx);
     });
 }
 ```

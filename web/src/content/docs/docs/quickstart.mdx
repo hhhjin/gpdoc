@@ -17,7 +17,8 @@ On macOS, install Rust and Xcode's Metal toolchain. Create a new app and add the
 cargo new gpdoc-quickstart
 cd gpdoc-quickstart
 cargo add gpdoc
-cargo add gpui@=0.2.2
+cargo add gpui@=0.3.0
+cargo add gpui_platform@=0.3.0 --features font-kit,wayland,x11
 cargo add gpdoc-plugin-paragraph
 ```
 
@@ -30,23 +31,20 @@ Put this in `src/main.rs`.
 ```rust
 use gpdoc::{DocumentSource, EditorConfig};
 use gpdoc_plugin_paragraph::paragraph;
-use gpui::{Application, Focusable, WindowOptions};
+use gpui::{Focusable, TaskExt, WindowOptions};
 
 fn main() {
-    Application::new().run(|cx| {
+    gpui_platform::application().run(|cx| {
         let config = EditorConfig::builder()
             .plugin(paragraph())
             .build().expect("configure editor");
-        let window = cx
-            .open_window(WindowOptions::default(), |_, cx| {
-                config.open(DocumentSource::Empty, cx).expect("open editor")
-            })
-            .expect("open editor window");
-
-        window.update(cx, |editor, window, cx| {
-            window.focus(&editor.focus_handle(cx));
-            cx.activate(true);
-        }).expect("focus editor");
+        cx.open_window(WindowOptions::default(), move |window, cx| {
+            let editor = config.open(DocumentSource::Empty, cx).expect("open editor");
+            window.focus(&editor.read(cx).focus_handle(cx), cx);
+            window.defer(cx, |_, cx| cx.activate(true));
+            editor
+        })
+        .detach_and_log_err(cx);
     });
 }
 ```
