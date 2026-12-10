@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-unique-id-v0.3.0...gpdoc-plugin-unique-id-v0.4.0) - 2026-12-10
+
+### Other
+
+- *(gpui)* [**breaking**] migrate the desktop editor to GPUI 0.3
+
 ## [0.3.0](https://github.com/hhhjin/gpdoc/compare/gpdoc-plugin-unique-id-v0.2.0...gpdoc-plugin-unique-id-v0.3.0) - 2026-12-01
 
 ### Added
