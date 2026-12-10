@@ -11,7 +11,8 @@ In `gpdoc-writing`, add the dependencies for a Cargo example. The paragraph plug
 
 ```sh
 cargo add --dev gpdoc
-cargo add --dev gpui@=0.2.2
+cargo add --dev gpui@=0.3.0
+cargo add --dev gpui_platform@=0.3.0 --features font-kit,wayland,x11
 cargo add --dev gpdoc-plugin-paragraph
 ```
 
@@ -42,24 +43,23 @@ use gpdoc::{DocumentSource, EditorConfig, PluginViewExt};
 use gpdoc_plugin::prelude::Node;
 use gpdoc_plugin_paragraph::paragraph;
 use gpdoc_writing::caption;
-use gpui::{Application, Focusable, WindowOptions};
+use gpui::{Focusable, TaskExt, WindowOptions};
 
 fn main() {
-    Application::new().run(|cx| {
+    gpui_platform::application().run(|cx| {
         let config = EditorConfig::builder()
             .plugin(paragraph())
             .plugin(caption().with_view(view::caption_view))
             .build()
             .expect("configure caption view");
         let blocks = vec![Node::textblock("caption", "A view of the harbor")];
-        let window = cx.open_window(WindowOptions::default(), |_, cx| {
-            config.open(DocumentSource::Blocks(blocks), cx).expect("open caption")
-        }).expect("open window");
-
-        window.update(cx, |editor, window, cx| {
-            window.focus(&editor.focus_handle(cx));
-            cx.activate(true);
-        }).expect("focus editor");
+        cx.open_window(WindowOptions::default(), move |window, cx| {
+            let editor = config.open(DocumentSource::Blocks(blocks), cx).expect("open caption");
+            window.focus(&editor.read(cx).focus_handle(cx), cx);
+            window.defer(cx, |_, cx| cx.activate(true));
+            editor
+        })
+        .detach_and_log_err(cx);
     });
 }
 ```

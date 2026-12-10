@@ -21,7 +21,8 @@ repository = "https://github.com/hhhjin/gpdoc"
 [workspace.dependencies]
 gpdoc-demo-fonts = { path = "examples/editor/fonts" }
 gpui-icons = "0.7"
-gpui = { version = "=0.2.2", default-features = false }
+gpui = { version = "=0.3.0", default-features = false }
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "wayland", "x11"] }
 gpui-browser = { package = "gpui-unofficial", version = "=1.29.1", default-features = false }
 # Shared dependencies keep plugin-to-plugin edges headless. GUI apps enable crate defaults.
 gpdoc = { path = "crates/gpdoc", version = "0.3.0", default-features = false }

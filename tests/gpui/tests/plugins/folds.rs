@@ -33,7 +33,7 @@ fn keyboard_edits_folded_content() {
             Selection::caret(summary_end)
         )
     });
-    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx)));
+    cx.update(|window, cx| window.focus(&entity.read(cx).focus_handle(cx), cx));
     cx.simulate_keystrokes("enter");
     cx.update(|window, cx| {
         entity.update(cx, |view, cx| {

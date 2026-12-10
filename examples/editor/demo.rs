@@ -162,6 +162,8 @@ fn editor_config() -> gpdoc::EditorConfig {
 
 pub fn run(app: gpui::Application, setup: impl FnOnce(&mut gpui::App) + 'static) {
     use gpdoc::DocumentSource;
+    #[cfg(not(target_family = "wasm"))]
+    use gpui::TaskExt;
     use gpui::{
         AppContext, Bounds, Focusable, TitlebarOptions, WindowBounds, WindowOptions, px, size,
     };
@@ -174,28 +176,25 @@ pub fn run(app: gpui::Application, setup: impl FnOnce(&mut gpui::App) + 'static)
         let editor = config
             .open(DocumentSource::Json(include_str!("kickoff.json")), cx)
             .expect("open demo document");
-        let window = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some("gpdoc".into()),
-                        ..Default::default()
-                    }),
+        let window = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("gpdoc".into()),
                     ..Default::default()
-                },
-                |_, cx| cx.new(|_| DocumentSurface(editor.clone())),
-            )
-            .expect("open editor window");
-        window
-            .update(cx, |_, window, cx| {
-                #[cfg(target_family = "wasm")]
+                }),
+                ..Default::default()
+            },
+            move |window, cx| {
                 window.focus(&editor.read(cx).focus_handle(cx), cx);
-                #[cfg(not(target_family = "wasm"))]
-                window.focus(&editor.read(cx).focus_handle(cx));
-                cx.activate(true);
-            })
-            .expect("focus editor");
+                window.defer(cx, |_, cx| cx.activate(true));
+                cx.new(|_| DocumentSurface(editor))
+            },
+        );
+        #[cfg(target_family = "wasm")]
+        window.expect("open editor window");
+        #[cfg(not(target_family = "wasm"))]
+        window.detach_and_log_err(cx);
     });
 }
 
@@ -219,19 +218,14 @@ mod tests {
     #[test]
     fn column_slash_menu_creates_five_editable_columns() {
         use gpdoc::DocumentSource;
-        use gpui::{AppContext, Focusable, TestAppContext, VisualTestContext};
+        use gpui::{Focusable, TestAppContext, VisualTestContext};
 
-        let app = TestAppContext::single();
+        let mut app = TestAppContext::single();
         let config = super::editor_config();
         let editor = app.update(|cx| config.open(DocumentSource::Empty, cx).unwrap());
-        let window = app.update(|cx| {
-            cx.open_window(Default::default(), |_, cx| {
-                cx.new(|_| super::DocumentSurface(editor.clone()))
-            })
-            .unwrap()
-        });
+        let window = app.add_window(|_, _| super::DocumentSurface(editor.clone()));
         let cx = VisualTestContext::from_window(*window, &app).into_mut();
-        cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx)));
+        cx.update(|window, cx| window.focus(&editor.read(cx).focus_handle(cx), cx));
         cx.simulate_input("/column");
         cx.simulate_keystrokes("down down down enter");
         cx.simulate_input("First");
@@ -264,9 +258,9 @@ mod tests {
     #[test]
     fn task_checkbox_padding_toggles_completion() {
         use gpdoc::{DocPos, DocumentSource, Node};
-        use gpui::{AppContext, TestAppContext, VisualTestContext, point, px};
+        use gpui::{TestAppContext, VisualTestContext, point, px};
 
-        let app = TestAppContext::single();
+        let mut app = TestAppContext::single();
         let editor = app.update(|cx| {
             super::editor_config()
                 .open(
@@ -281,12 +275,7 @@ mod tests {
                 )
                 .unwrap()
         });
-        let window = app.update(|cx| {
-            cx.open_window(Default::default(), |_, cx| {
-                cx.new(|_| super::DocumentSurface(editor.clone()))
-            })
-            .unwrap()
-        });
+        let window = app.add_window(|_, _| super::DocumentSurface(editor.clone()));
         let cx = VisualTestContext::from_window(*window, &app).into_mut();
         cx.run_until_parked();
         let bounds = cx.debug_bounds("gpdoc-task-checkbox-1").unwrap();
@@ -313,11 +302,10 @@ mod tests {
     fn drag_selection_and_toggle_bold() {
         use gpdoc::{DocumentSource, Node};
         use gpui::{
-            AppContext, Bounds, EntityInputHandler, MouseButton, TestAppContext, VisualTestContext,
-            point,
+            Bounds, EntityInputHandler, MouseButton, TestAppContext, VisualTestContext, point,
         };
 
-        let app = TestAppContext::single();
+        let mut app = TestAppContext::single();
         let config = super::editor_config();
         let editor = app.update(|cx| {
             config
@@ -327,12 +315,7 @@ mod tests {
                 )
                 .unwrap()
         });
-        let window = app.update(|cx| {
-            cx.open_window(Default::default(), |_, cx| {
-                cx.new(|_| super::DocumentSurface(editor.clone()))
-            })
-            .unwrap()
-        });
+        let window = app.add_window(|_, _| super::DocumentSurface(editor.clone()));
         let cx = VisualTestContext::from_window(*window, &app).into_mut();
         cx.run_until_parked();
         let [start, end] = [0, 7].map(|offset| {

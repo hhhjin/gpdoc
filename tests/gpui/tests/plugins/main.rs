@@ -22,17 +22,18 @@ fn open_editor(
     config: &EditorConfig,
     source: DocumentSource<'_>,
 ) -> (Entity<EditorView>, &'static mut VisualTestContext) {
-    let window = app.update(|cx| {
+    let task = app.update(|cx| {
         let bounds = Bounds::maximized(None, cx);
+        let editor = config.open(source, cx).unwrap();
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            |_, cx| config.open(source, cx).unwrap(),
+            move |_, _| editor,
         )
-        .unwrap()
     });
+    let window = app.foreground_executor.block_test(task).unwrap();
     let view = window.root(app).unwrap();
     let cx = VisualTestContext::from_window(*window, app).into_mut();
     cx.run_until_parked();

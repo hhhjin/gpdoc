@@ -74,6 +74,19 @@ fn listener<T: 'static>(rules: Vec<Rule>) -> SurfaceHandler {
         let hover = rules.clone();
         let surface = surface.on_drag_move::<T>(cx.listener(
             move |view, event: &gpui::DragMoveEvent<T>, window, cx| {
+                #[cfg(not(target_family = "wasm"))]
+                if TypeId::of::<T>() == TypeId::of::<gpui::ExternalPaths>()
+                    && window.last_input_was_keyboard()
+                {
+                    // GPUI 0.3.0 leaves file drags in keyboard modality, which
+                    // prevents the drop target from registering as hovered.
+                    let motion = event.event.clone();
+                    window.defer(cx, move |window, cx| {
+                        if window.last_input_was_keyboard() && cx.has_active_drag() {
+                            window.dispatch_event(gpui::PlatformInput::MouseMove(motion), cx);
+                        }
+                    });
+                }
                 if let Some(state) = view.block_drag.as_ref().and_then(|state| state.upgrade()) {
                     state.update(cx, |active, _| {
                         *active = match hover.first() {

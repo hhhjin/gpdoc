@@ -19,14 +19,6 @@ struct Span {
 
 struct IntrinsicCell(Rc<RefCell<Span>>);
 
-#[cfg(not(target_family = "wasm"))]
-impl IntoElement for IntrinsicCell {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for IntrinsicCell {
     type RequestLayoutState = LayoutId;
     type PrepaintState = ();

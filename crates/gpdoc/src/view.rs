@@ -185,7 +185,7 @@ impl EditorView {
 
     /// Focus the text input after a plugin control handles a click.
     pub fn focus_in(&self, window: &mut Window, cx: &mut Context<Self>) {
-        gpui_api::focus(window, &self.focus_handle(cx), cx);
+        window.focus(&self.focus_handle(cx), cx);
     }
 
     /// Set the document URL used to open relative media sources on double-click.
@@ -355,10 +355,7 @@ impl EditorView {
                     px(0.)
                 };
                 let old = self.scroll.offset();
-                #[cfg(target_family = "wasm")]
                 let max_y = self.scroll.max_offset().y;
-                #[cfg(not(target_family = "wasm"))]
-                let max_y = self.scroll.max_offset().height;
                 let y = (old.y + dy).clamp(-max_y, px(0.));
                 if old.y != y {
                     self.scroll.set_offset(point(old.x, y));
@@ -668,7 +665,7 @@ impl EditorView {
 
     fn mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         self.cancel_pointer();
-        gpui_api::focus(window, &self.focus, cx);
+        window.focus(&self.focus, cx);
         #[cfg(target_family = "wasm")]
         window.request_virtual_keyboard();
         if (event.click_count == 2 || primary_pressed(event.modifiers, cx))
